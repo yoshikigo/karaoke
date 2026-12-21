@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
@@ -108,6 +110,24 @@ def audio(vid: str, stem: str, request: Request, semitone: int = Query(0, ge=-6,
         return JSONResponse({"job_id": j["id"] if j else None, "state": j["state"] if j else "missing"},
                             status_code=202)
     raise ApiError(404, "not_found", "音檔不存在")
+
+
+def _download_name(song: dict, semitone: int) -> str:
+    title = re.sub(r'[\\/:*?"<>|\x00-\x1f\x7f]+', " ", song.get("title") or "")
+    title = " ".join(title.split())[:70].strip(" .") or song["video_id"]
+    return f"{title}（伴唱{f' Key{semitone:+d}' if semitone else ''}）.m4a"
+
+
+@router.get("/api/songs/{vid}/download")
+def download(vid: str, request: Request, semitone: int = Query(0, ge=-6, le=6)):
+    """Backing track (no vocals) as an attachment, in the original key or an already rendered one."""
+    s, db, _ = ctx(request)
+    song = require_song(db, vid)
+    p = render.stem_path(s.data_dir, vid, "no_vocals", semitone)
+    if not p.is_file():
+        raise ApiError(404, "not_found", "這個 Key 還沒轉好，請先在播放器切到這個 Key" if semitone else "伴唱音檔不存在")
+    return FileResponse(p, media_type="audio/mp4", filename=_download_name(song, semitone),
+                        headers={"Cache-Control": "private, no-cache"})
 
 
 @router.post("/api/songs/{vid}/render", status_code=202)

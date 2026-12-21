@@ -72,6 +72,27 @@ def test_audio_and_range(authed, app):
     assert authed.post(f"/api/songs/{VID}/render", json={"semitone": 9}).status_code == 400
 
 
+def test_download_backing_track(authed, app):
+    from urllib.parse import unquote
+    sp = seed(app)
+    app.state.db.upsert_song(VID, title='A/B: "鮮花"\r\n')
+    url = f"/api/songs/{VID}/download"
+    r = authed.get(url)
+    cd = unquote(r.headers["content-disposition"])
+    assert r.status_code == 200 and r.content == sp.stem("no_vocals").read_bytes()
+    assert cd.startswith("attachment") and cd.endswith("A B 鮮花（伴唱）.m4a")
+    assert authed.get(url + "?semitone=-2").status_code == 404      # not rendered yet
+    sp.stem("no_vocals", -2).write_bytes(b"transposed")
+    r = authed.get(url + "?semitone=-2")
+    assert r.content == b"transposed" and "（伴唱 Key-2）.m4a" in unquote(r.headers["content-disposition"])
+    assert authed.get(url + "?semitone=7").status_code in (400, 422)
+    assert authed.get("/api/songs/zzzzzzzzzzz/download").status_code == 404
+
+
+def test_download_requires_login(client):
+    assert client.get(f"/api/songs/{VID}/download").status_code == 401
+
+
 def test_lyrics_put_validation_and_manual(authed, app):
     seed(app)
     doc = authed.get(f"/api/songs/{VID}/lyrics").json()

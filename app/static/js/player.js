@@ -55,6 +55,8 @@ async function boot() {
     $("startsub").textContent = "";
     view.idle("按「開始唱」");
     await engine.load(0);
+    updateDownload();
+    $("download").classList.remove("hidden");
     $("startbtn").disabled = false;
     $("startbtn").focus();
     autoAlign();
@@ -99,6 +101,7 @@ $("seek").addEventListener("input", () => { seeking = true; $("tcur").textConten
 $("seek").addEventListener("change", () => { engine.seek(($("seek").value / 100) * engine.duration); seeking = false; });
 
 // ---------------------------------------------------------------- key
+function updateDownload() { $("download").href = `/api/songs/${vid}/download?semitone=${engine.semitone}`; }
 async function changeKey(delta) {
   if (engine.switching) return;
   const target = Math.max(-6, Math.min(6, engine.semitone + delta));
@@ -112,6 +115,7 @@ async function changeKey(delta) {
     toast(`轉調失敗：${e.message}`, { error: true });
   } finally {
     v.textContent = engine.semitone > 0 ? `+${engine.semitone}` : String(engine.semitone);
+    updateDownload();
     $("keyup").disabled = $("keydown").disabled = false;
   }
 }
