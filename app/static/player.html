@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>卡拉 OK · 播放</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="player">
+<div class="stage">
+  <div class="bg" id="bg"></div>
+  <div class="head">
+    <a class="btn icon ghost" href="/" aria-label="回歌庫" title="回歌庫">←</a>
+    <div class="song">
+      <div class="t" id="title">載入中…</div>
+      <div class="s" id="sub"></div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill off" id="micpill" title="自動停止狀態">🎤 自動停止：關</span>
+  </div>
+
+  <div class="lyrics" id="lyrics" aria-live="off"></div>
+
+  <div class="controls">
+    <div class="seek">
+      <span id="tcur">0:00</span>
+      <input type="range" id="seek" min="0" max="100" step="0.1" value="0" aria-label="播放位置">
+      <span id="tdur">0:00</span>
+    </div>
+    <div class="ctlrow">
+      <div class="grp" title="升降 Key（↑ / ↓）">
+        <span class="lbl">Key</span>
+        <button class="btn icon" id="keydown" aria-label="降 Key">♭</button>
+        <span class="val" id="keyval">0</span>
+        <button class="btn icon" id="keyup" aria-label="升 Key">♯</button>
+      </div>
+      <button class="btn primary play" id="play" aria-label="播放 / 暫停">▶</button>
+      <button class="btn icon" id="next" aria-label="下一首" title="下一首（N）">⏭</button>
+      <div class="grp" title="導唱（原唱人聲）音量（M 靜音）">
+        <span class="lbl">導唱</span>
+        <input type="range" id="guide" min="0" max="100" step="5" value="0" aria-label="導唱音量">
+        <span class="val" id="guideval">0</span>
+      </div>
+      <div class="grp" title="歌詞提早 / 延後（[ / ]）">
+        <span class="lbl">歌詞</span>
+        <button class="btn icon" id="offminus" aria-label="歌詞提早">−</button>
+        <span class="val" id="offval">0</span>
+        <button class="btn icon" id="offplus" aria-label="歌詞延後">＋</button>
+        <button class="btn hidden" id="offsave" style="font-size:.8rem">儲存</button>
+        <button class="btn icon" id="offauto" aria-label="自動校正歌詞" title="字幕跟導唱對不起來？自動校正">🎯</button>
+      </div>
+      <button class="btn" id="autostop" aria-pressed="false" title="沒人唱就自動停止">🎤 自動停止</button>
+      <button class="btn icon" id="gear" aria-label="設定" title="設定">⚙</button>
+    </div>
+  </div>
+</div>
+
+<div class="settings hidden" id="settings">
+  <strong>設定</strong>
+  <label class="opt">沒人唱幾秒後警告 <input type="number" id="s_silence" min="3" max="60" step="1"></label>
+  <label class="opt">倒數幾秒後暫停 <input type="number" id="s_countdown" min="2" max="30" step="1"></label>
+  <label class="opt">暫停多久後換下一首（秒） <input type="number" id="s_stop" min="10" max="600" step="5"></label>
+  <label class="opt">麥克風靈敏度
+    <select id="s_sens"><option value="low">低（吵雜）</option><option value="mid">中</option><option value="high">高（安靜）</option></select>
+  </label>
+  <label class="opt">顯示羅馬拼音 <input type="checkbox" id="s_roman"></label>
+  <div class="opt"><button class="btn" id="s_align">🎯 自動校正歌詞</button><span class="small muted" id="alignstatus"></span></div>
+  <div class="kbd">
+    <b>Space</b> 播放/暫停　<b>←</b><b>→</b> 快轉 5 秒　<b>↑</b><b>↓</b> 升降 Key<br>
+    <b>[</b><b>]</b> 歌詞微調　<b>M</b> 導唱開關　<b>R</b> 羅馬拼音　<b>N</b> 下一首　<b>F</b> 全螢幕
+  </div>
+  <div class="small muted" id="micdebug"></div>
+  <div class="row"><a class="btn ghost" id="editlink" href="#">編輯歌詞</a><div class="spacer"></div><button class="btn" id="sclose">關閉</button></div>
+</div>
+
+<div class="overlay" id="startov">
+  <div class="box">
+    <div class="msg" id="startmsg">準備好了嗎？</div>
+    <div class="small muted" id="startsub"></div>
+    <button class="btn primary start-btn" id="startbtn" disabled>🎤 開始唱</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="warnov">
+  <div class="box">
+    <div class="msg">沒有人在唱歌？</div>
+    <div class="big" id="warnnum">5</div>
+    <div class="small muted">開口唱就會繼續；或</div>
+    <button class="btn primary" id="warnkeep">繼續播放</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pauseov">
+  <div class="box">
+    <div class="msg">已自動暫停</div>
+    <div class="small muted" id="pausesub"></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn primary start-btn" id="resume">▶ 繼續唱</button>
+      <button class="btn" id="pausenext">下一首</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endov">
+  <div class="box">
+    <div class="msg" id="endmsg">唱完了 👏</div>
+    <div class="small muted" id="endsub"></div>
+    <div class="row" style="justify-content:center">
+      <button class="btn" id="again">再唱一次</button>
+      <button class="btn primary" id="endnext">下一首</button>
+      <a class="btn ghost" href="/">回歌庫</a>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/js/player.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>卡拉 OK · 登入</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="login">
+  <form id="f" autocomplete="on">
+    <div class="brand"><span class="dot"></span>卡拉 OK</div>
+    <label class="field">密碼
+      <input class="input" type="password" name="password" id="pw" autocomplete="current-password" required autofocus>
+    </label>
+    <button class="btn primary" type="submit">登入</button>
+    <div id="msg" class="small muted"></div>
+  </form>
+</div>
+<script type="module" src="/js/login.js"></script>
+</body>
+</html>

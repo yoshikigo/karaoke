@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>卡拉 OK · 編輯歌詞</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="btn icon ghost" href="/" aria-label="回歌庫">←</a>
+  <div style="min-width:0">
+    <div class="brand" style="font-size:1rem" id="title">編輯歌詞</div>
+    <div class="small muted" id="meta"></div>
+  </div>
+  <div class="spacer"></div>
+  <a class="btn" id="singlink" href="#">▶ 去唱</a>
+  <button class="btn primary" id="save" disabled>儲存</button>
+</header>
+
+<main class="wrap">
+  <div class="ed-head">
+    <div class="ed-tools">
+      <button class="btn" id="b_lrclib">從 LRCLIB 取得</button>
+      <button class="btn" id="b_import">匯入 LRC</button>
+      <a class="btn ghost" id="b_export" href="#" download>匯出 LRC</a>
+      <button class="btn" id="b_roman">重算羅馬拼音</button>
+      <button class="btn primary" id="b_align" title="用分離出來的人聲自動對齊每一句、每個字的時間">🎯 自動校正</button>
+      <button class="btn" id="b_asr">重新語音辨識</button>
+      <button class="btn ghost" id="b_restore">還原上一版</button>
+      <label class="btn ghost"><input type="checkbox" id="romanize"> 顯示羅馬拼音</label>
+      <select class="btn ghost" id="lang" title="歌曲語言">
+        <option value="zh">中文</option><option value="ja">日文</option><option value="ko">韓文</option>
+        <option value="en">英文</option><option value="yue">粵語</option><option value="und">其他</option>
+      </select>
+    </div>
+    <div class="align-report hidden" id="alignReport">
+      <div id="alignText"></div>
+      <div class="row" style="justify-content:flex-start;margin-top:.4rem">
+        <button class="btn hidden" id="alignForce">強制套用</button>
+        <button class="btn ghost" id="alignUndo">還原校正前</button>
+        <span class="small muted">橘色列＝低信心，建議聽一下</span>
+      </div>
+    </div>
+    <div class="small muted">小技巧：播放時在某一行按「⏱ 此刻開始」可以把該行起點設成目前時間（像做 LRC 一樣）。結束時間會自動接到下一行。</div>
+  </div>
+
+  <div class="ed-player">
+    <div class="row">
+      <button class="btn icon primary" id="pp" aria-label="播放/暫停">▶</button>
+      <span class="small muted" id="clock" style="font-variant-numeric:tabular-nums">0:00.0</span>
+      <div class="spacer"></div>
+      <label class="small muted">導唱 <input type="range" id="guide" min="0" max="100" value="100" style="width:7rem;vertical-align:middle"></label>
+    </div>
+    <canvas class="wave" id="wave" height="48"></canvas>
+  </div>
+
+  <table class="lines">
+    <thead><tr><th>開始</th><th>結束</th><th>歌詞</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="row" style="margin:1rem 0 3rem"><button class="btn" id="addline">＋ 新增一行（在目前時間）</button></div>
+</main>
+
+<dialog id="lrcDlg">
+  <form method="dialog">
+    <strong>匯入 LRC</strong>
+    <p class="small muted">貼上含時間標記的 LRC 歌詞，例如 <code>[00:12.30]第一句</code>。會取代目前的歌詞（舊版可還原）。</p>
+    <textarea class="input" id="lrcText" rows="10" style="font-family:monospace"></textarea>
+    <div class="row"><button class="btn ghost" value="cancel">取消</button><button class="btn primary" value="ok">匯入</button></div>
+  </form>
+</dialog>
+
+<dialog id="lrclibDlg">
+  <form method="dialog">
+    <strong>從 LRCLIB 搜尋同步歌詞</strong>
+    <p class="small muted">留空會用影片標題自動猜。長度需與影片相差 4 秒內。</p>
+    <label class="field">歌名 <input class="input" id="q_track"></label>
+    <label class="field">歌手 <input class="input" id="q_artist"></label>
+    <div class="row"><button class="btn ghost" value="cancel">取消</button><button class="btn primary" value="ok">搜尋並套用</button></div>
+  </form>
+</dialog>
+
+<script type="module" src="/js/editor.js"></script>
+</body>
+</html>

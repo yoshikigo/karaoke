@@ -1,0 +1,33 @@
+# ~/.config/containers/systemd/karaoke.container  (installed by scripts/install.sh)
+[Unit]
+Description=Karaoke (YouTube -> karaoke machine)
+Wants=network-online.target
+After=network-online.target asr-server.service
+# /mnt/expansion is a USB drive: wait for it, never write into an empty mountpoint
+RequiresMountsFor=__DATA_DIR__
+
+[Container]
+Image=localhost/karaoke:latest
+ContainerName=karaoke
+Network=host
+UserNS=keep-id
+AddDevice=nvidia.com/gpu=all
+Volume=__DATA_DIR__:/data
+EnvironmentFile=%h/.config/karaoke/karaoke.env
+Environment=KARAOKE_PORT=__PORT__
+Environment=KARAOKE_DATA=/data
+Secret=karaoke-password,type=env,target=KARAOKE_PASSWORD
+Secret=karaoke-session-key,type=env,target=KARAOKE_SESSION_KEY
+ShmSize=1g
+HealthCmd=curl -fsS http://127.0.0.1:__PORT__/api/health
+HealthInterval=30s
+HealthStartPeriod=180s
+HealthRetries=3
+
+[Service]
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

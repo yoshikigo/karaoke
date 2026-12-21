@@ -1,0 +1,20 @@
+# OPTIONAL: own Cloudflare Tunnel for karaoke (install.sh --own-tunnel).
+# Default setup reuses the existing arch-hermes tunnel instead (see docs/cloudflare.md).
+[Unit]
+Description=Cloudflare Tunnel for karaoke.yoshikigo.top
+Wants=network-online.target
+After=network-online.target karaoke.service
+
+[Container]
+Image=docker.io/cloudflare/cloudflared:latest
+ContainerName=karaoke-tunnel
+Network=host
+Secret=karaoke-tunnel-token,type=env,target=TUNNEL_TOKEN
+Exec=tunnel --no-autoupdate run
+
+[Service]
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
