@@ -1,13 +1,15 @@
 """FastAPI app factory: auth middleware, security headers, static frontend, worker lifecycle."""
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from .auth import COOKIE, AccessVerifier, check_session
@@ -19,7 +21,21 @@ STATIC = Path(__file__).parent / "static"
 PUBLIC_PATHS = {"/api/health", "/api/login", "/login.html", "/favicon.svg", "/css/app.css", "/js/login.js",
                 "/js/i18n.js"}
 
+# Assets are served under /v/<content hash>/ so a new build always gets new URLs: Cloudflare adds a 4 h browser
+# cache to .js/.css, which otherwise keeps showing the old frontend after an upgrade. Relative JS imports
+# ("./api.js") inherit the prefix.
+ASSET_TAG = hashlib.sha256(b"".join(
+    str(f.relative_to(STATIC)).encode() + b"\0" + f.read_bytes()
+    for f in sorted(STATIC.rglob("*")) if f.is_file())).hexdigest()[:12]
+ASSET_PREFIX = f"/v/{ASSET_TAG}"
+
 log = logging.getLogger("karaoke")
+
+
+def page(name: str) -> HTMLResponse:
+    html = (STATIC / name).read_text(encoding="utf-8")
+    html = re.sub(r'((?:src|href)=")(/(?:js/|css/|favicon\.svg))', rf"\g<1>{ASSET_PREFIX}\g<2>", html)
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
 def err(status: int, code: str, message: str) -> JSONResponse:
@@ -63,7 +79,7 @@ def create_app(settings: Settings | None = None, worker: Worker | None = None) -
                 return err(403, "access_denied", "Cloudflare Access 驗證失敗")
             request.state.user = claims.get("email")
         # layer 2: app password session
-        if path not in PUBLIC_PATHS:
+        if path.removeprefix(ASSET_PREFIX) not in PUBLIC_PATHS:
             ok = check_session(s.session_key, request.cookies.get(COOKIE))
             if not ok:
                 if path.startswith("/api/") or path == "/metrics":
@@ -79,6 +95,10 @@ def create_app(settings: Settings | None = None, worker: Worker | None = None) -
         resp.headers["Permissions-Policy"] = "microphone=(self), camera=(), geolocation=()"
         if path.startswith("/api/") and "cache-control" not in resp.headers:
             resp.headers["Cache-Control"] = "no-store"
+        elif path.startswith(ASSET_PREFIX + "/") and resp.status_code in (200, 206, 304):
+            resp.headers["Cache-Control"] = "private, max-age=31536000, immutable"
+        elif "cache-control" not in resp.headers:
+            resp.headers["Cache-Control"] = "no-cache"
         return resp
 
     from fastapi.exceptions import RequestValidationError
@@ -104,16 +124,21 @@ def create_app(settings: Settings | None = None, worker: Worker | None = None) -
 
     @app.get("/", include_in_schema=False)
     def index():
-        return FileResponse(STATIC / "index.html")
+        return page("index.html")
 
     @app.get("/player", include_in_schema=False)
     def player():
-        return FileResponse(STATIC / "player.html")
+        return page("player.html")
 
     @app.get("/edit", include_in_schema=False)
     def edit():
-        return FileResponse(STATIC / "edit.html")
+        return page("edit.html")
 
+    @app.get("/login.html", include_in_schema=False)
+    def login_page():
+        return page("login.html")
+
+    app.mount(ASSET_PREFIX, StaticFiles(directory=STATIC, html=False), name="assets")
     app.mount("/", StaticFiles(directory=STATIC, html=False), name="static")
     return app
 

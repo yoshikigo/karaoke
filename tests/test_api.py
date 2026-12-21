@@ -158,3 +158,24 @@ def test_metrics(authed, app):
 def test_static_pages(authed):
     for p in ("/", "/player", "/edit", "/js/player.js", "/css/app.css"):
         assert authed.get(p).status_code == 200, p
+
+
+def test_assets_have_versioned_urls(authed):
+    import re
+    from app.main import ASSET_PREFIX
+    for p in ("/", "/player", "/edit", "/login.html"):
+        r = authed.get(p)
+        assert r.headers["cache-control"] == "no-cache", p
+        urls = re.findall(r'(?:src|href)="([^"]+\.(?:js|css|svg))"', r.text)
+        assert len(urls) == 3 and all(u.startswith(ASSET_PREFIX + "/") for u in urls), p
+        for u in urls:
+            a = authed.get(u)
+            assert a.status_code == 200 and "immutable" in a.headers["cache-control"], u
+    assert authed.get("/js/library.js").headers["cache-control"] == "no-cache"
+
+
+def test_versioned_assets_keep_auth(client):
+    from app.main import ASSET_PREFIX
+    assert client.get(ASSET_PREFIX + "/js/login.js").status_code == 200
+    r = client.get(ASSET_PREFIX + "/js/player.js", follow_redirects=False)
+    assert r.status_code == 303 and "immutable" not in r.headers.get("cache-control", "")
