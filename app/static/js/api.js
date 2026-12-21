@@ -72,6 +72,22 @@ export async function waitJob(jobId, onUpdate, { interval = 1000, timeoutMs = 30
   }
 }
 
+// 伴唱 MP4: made on the server the first time (≈1 min), then downloaded; cached until the lyrics change
+export async function downloadVideo(vid, semitone, btn) {
+  const label = btn.textContent;
+  btn.disabled = true;
+  try {
+    const r = await api(`/api/songs/${vid}/video`, { method: "POST", body: { semitone } });
+    if (r.job_id) {
+      toast("正在製作 MP4，好了會自動下載", { ms: 5000 });
+      await waitJob(r.job_id, (j) => { btn.textContent = j.state === "queued" ? "排隊中" : `${j.progress || 0}%`; });
+    }
+    const a = el("a", { href: `/api/songs/${vid}/download?format=mp4&semitone=${semitone}`, download: true });
+    document.body.append(a); a.click(); a.remove();
+  } catch (e) { toast(`MP4 製作失敗：${e.message}`, { error: true }); }
+  finally { btn.disabled = false; btn.textContent = label; }
+}
+
 // 字幕校正 report → one line of zh-TW (mirrors autoalign.summary_zh)
 export function summaryZh(rep) {
   if (!rep) return "";

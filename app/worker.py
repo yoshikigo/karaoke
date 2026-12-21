@@ -93,6 +93,8 @@ class Worker:
                 self.process(job)
             elif kind == "render":
                 self.do_render(job)
+            elif kind == "video":
+                self.do_video(job)
             elif kind == "retranscribe":
                 self.retranscribe(job)
             elif kind == "align":
@@ -417,3 +419,21 @@ class Worker:
         n = int((job.get("params") or {}).get("semitone", 0))
         self._set(jid, "rendering", message=f"轉調 {n:+d}")
         render.render(self.s.data_dir, vid, n)
+
+    def do_video(self, job: dict) -> None:
+        from .pipeline import video
+
+        jid, vid = job["id"], job["video_id"]
+        n = int((job.get("params") or {}).get("semitone", 0))
+        self._set(jid, "rendering", message="製作伴唱 MP4")
+        self.db.update_job(jid, progress=0)
+        render.render(self.s.data_dir, vid, n)
+        last = 0
+
+        def prog(f: float) -> None:
+            nonlocal last
+            if int(f * 99) > last:
+                last = int(f * 99)
+                self.db.update_job(jid, progress=last)
+
+        video.make_video(self.s.data_dir, vid, n, self.db.get_song(vid) or {}, self.s.tmp_dir / jid, prog)

@@ -1,4 +1,4 @@
-import { api, toast, fmtTime, sleep, waitJob, summaryZh, LANG_NAMES, SOURCE_NAMES } from "./api.js";
+import { api, toast, fmtTime, sleep, waitJob, summaryZh, downloadVideo, LANG_NAMES, SOURCE_NAMES } from "./api.js";
 import { Engine } from "./audio-engine.js";
 import { LyricsView } from "./lyrics-view.js";
 import { AutoStop } from "./vad.js";
@@ -57,6 +57,7 @@ async function boot() {
     await engine.load(0);
     updateDownload();
     $("download").classList.remove("hidden");
+    $("dlvideo").classList.remove("hidden");
     $("startbtn").disabled = false;
     $("startbtn").focus();
     autoAlign();
@@ -102,6 +103,7 @@ $("seek").addEventListener("change", () => { engine.seek(($("seek").value / 100)
 
 // ---------------------------------------------------------------- key
 function updateDownload() { $("download").href = `/api/songs/${vid}/download?semitone=${engine.semitone}`; }
+$("dlvideo").addEventListener("click", () => downloadVideo(vid, engine.semitone, $("dlvideo")));
 async function changeKey(delta) {
   if (engine.switching) return;
   const target = Math.max(-6, Math.min(6, engine.semitone + delta));

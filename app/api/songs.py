@@ -4,10 +4,10 @@ import re
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..auth import client_ip
-from ..pipeline import render
+from ..pipeline import render, video
 from ..pipeline.store import SongPaths, read_json
 from ..pipeline.youtube import parse_video_id
 from .common import ApiError, check_vid, ctx, require_song
@@ -112,22 +112,49 @@ def audio(vid: str, stem: str, request: Request, semitone: int = Query(0, ge=-6,
     raise ApiError(404, "not_found", "音檔不存在")
 
 
-def _download_name(song: dict, semitone: int) -> str:
+def _download_name(song: dict, semitone: int, ext: str) -> str:
     title = re.sub(r'[\\/:*?"<>|\x00-\x1f\x7f]+', " ", song.get("title") or "")
     title = " ".join(title.split())[:70].strip(" .") or song["video_id"]
-    return f"{title}（伴唱{f' Key{semitone:+d}' if semitone else ''}）.m4a"
+    return f"{title}（伴唱{f' Key{semitone:+d}' if semitone else ''}）.{ext}"
 
 
 @router.get("/api/songs/{vid}/download")
-def download(vid: str, request: Request, semitone: int = Query(0, ge=-6, le=6)):
-    """Backing track (no vocals) as an attachment, in the original key or an already rendered one."""
+def download(vid: str, request: Request, semitone: int = Query(0, ge=-6, le=6),
+             format: str = Query("m4a", pattern="^(m4a|mp4)$")):
+    """Backing track (no vocals) as an attachment: m4a, or the karaoke mp4 made by POST …/video."""
     s, db, _ = ctx(request)
     song = require_song(db, vid)
+    headers = {"Cache-Control": "private, no-cache"}
+    if format == "mp4":
+        p = video.video_path(s.data_dir, vid, semitone, song)
+        if not p.is_file():
+            raise ApiError(404, "not_found", "MP4 還沒製作好")
+        return FileResponse(p, media_type="video/mp4", filename=_download_name(song, semitone, "mp4"), headers=headers)
     p = render.stem_path(s.data_dir, vid, "no_vocals", semitone)
     if not p.is_file():
         raise ApiError(404, "not_found", "這個 Key 還沒轉好，請先在播放器切到這個 Key" if semitone else "伴唱音檔不存在")
-    return FileResponse(p, media_type="audio/mp4", filename=_download_name(song, semitone),
-                        headers={"Cache-Control": "private, no-cache"})
+    return FileResponse(p, media_type="audio/mp4", filename=_download_name(song, semitone, "m4a"), headers=headers)
+
+
+class VideoReq(BaseModel):
+    semitone: int = Field(0, ge=-6, le=6)
+
+
+@router.post("/api/songs/{vid}/video", status_code=202)
+def request_video(vid: str, body: VideoReq, request: Request):
+    s, db, w = ctx(request)
+    song = require_song(db, vid)
+    if not render.stem_path(s.data_dir, vid, "no_vocals", 0).is_file():
+        raise ApiError(404, "not_found", "伴唱音檔不存在")
+    if video.video_path(s.data_dir, vid, body.semitone, song).is_file():
+        return JSONResponse({"job_id": None, "state": "done"}, status_code=200)
+    params = {"semitone": body.semitone}
+    j = db.find_active_job(vid, "video", params)
+    if j:
+        return {"job_id": j["id"], "state": j["state"]}
+    jid = db.create_job(vid, "video", params, priority=3)
+    w.wake()
+    return {"job_id": jid, "state": "queued"}
 
 
 @router.post("/api/songs/{vid}/render", status_code=202)

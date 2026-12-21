@@ -29,6 +29,11 @@ COPY requirements.txt /tmp/requirements.txt
 RUN pip install -r /tmp/requirements.txt \
  && python -c "import demucs.pretrained, demucs.apply, pykakasi, pypinyin, korean_romanizer, opencc, unidecode, yt_dlp, fastapi; print('deps ok')"
 
+# lyrics in the karaoke MP4 (separate layer: keeps the PyTorch layer cached on upgrade)
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk \
+ && rm -rf /var/lib/apt/lists/* \
+ && ffmpeg -hide_banner -filters 2>/dev/null | grep -q ' ass '
+
 COPY app /app/app
 COPY tests /app/tests
 COPY VERSION /app/VERSION
