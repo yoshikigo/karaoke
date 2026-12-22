@@ -1,16 +1,17 @@
-/* Karaoke — a home KTV room. Dark by design (immersive media, sung at night on a TV); phone first, scales to TV.
+/* Karaoke — a home KTV room. Low-glare dark by design (immersive media, sung at night on a TV); phone first, scales to TV.
    One accent: the pink of a sung subtitle. Amber belongs to guitar chords only. */
 :root {
-  --bg: #100e17;          /* the room */
-  --bg-2: #17141f;        /* grouped background */
-  --cell: #1c1826;        /* rows, cards */
-  --cell-2: #26212f;      /* fields, tinted controls */
-  --elev: #2f2939;        /* menus, sheets */
+  --bg: #15181a;          /* low-glare dark: not pure black, cuts halation around bright text */
+  --bg-2: #1a1d1f;        /* grouped background */
+  --cell: #1e2023;        /* rows, cards */
+  --cell-2: #282b2f;      /* fields, tinted controls */
+  --elev: #30343a;        /* menus, sheets */
   --sep: rgba(255, 255, 255, .09);
-  --label: #f4f1fa;       /* 14.0:1 on --cell-2 */
-  --label-2: #aea7c2;     /* secondary, ≥ 6.1:1 on every surface */
-  --label-3: #8f88a6;     /* placeholders, 5.2:1 on --cell */
-  --accent: #ff6fa3;      /* sung subtitle, selection, focus; 6.7:1 on --cell */
+  --label: #e3e0d8;       /* warm off-white; 12.4:1 on --cell, 9.5:1 on --elev */
+  --label-2: #a3a29c;     /* secondary, ≥ 4.9:1 on every surface (palette's #9b9a94 is 4.4:1 on --elev) */
+  --label-3: #9b9a94;     /* placeholders, 5.0:1 on --cell-2 */
+  --lyric: #f2efe8;       /* unsung subtitle */
+  --accent: #ff6fa3;      /* sung subtitle, selection, focus; 6.3:1 on --cell */
   --accent-fill: #c81e63; /* prominent button; white text 5.5:1 */
   --chord: #ffcf5a;       /* guitar chords only */
   --warn: #ffb340;
@@ -75,7 +76,7 @@ label.field { display: grid; gap: 6px; font-size: .9375rem; color: var(--label-2
 /* ---------- navigation bar ---------- */
 .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px; min-height: 52px;
   padding: 4px max(12px, env(safe-area-inset-right)) 4px max(12px, env(safe-area-inset-left));
-  background: rgba(16, 14, 23, .78); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  background: rgba(21, 24, 26, .78); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4);
   border-bottom: 1px solid var(--sep); }
 .topbar .ttl { min-width: 0; flex: 1; }
 .topbar .ttl > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -193,7 +194,7 @@ body.home.tab-queue .libcol { display: none; }
 body.home.tab-queue .qcol { display: block; }
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: 1fr 1fr;
   padding: 6px max(12px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));
-  background: rgba(23, 20, 31, .82); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); border-top: 1px solid var(--sep); }
+  background: rgba(26, 29, 31, .82); backdrop-filter: blur(20px) saturate(1.4); -webkit-backdrop-filter: blur(20px) saturate(1.4); border-top: 1px solid var(--sep); }
 .tabbar button { border: 0; background: none; color: var(--label-2); display: grid; justify-items: center; gap: 2px; min-height: 48px; font-size: .6875rem; font-weight: 600; cursor: pointer; position: relative; }
 .tabbar button svg { width: 26px; height: 26px; }
 .tabbar button[aria-current=page] { color: var(--accent); }
@@ -232,10 +233,10 @@ body.player #toast { bottom: auto; top: calc(60px + env(safe-area-inset-top)); }
 .lyrics .words { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; column-gap: .08em; row-gap: .1em; }
 .lyrics .w { display: inline-flex; flex-direction: column; align-items: center; --p: 0; }
 .lyrics .w .t, .lyrics .w .r {
-  background: linear-gradient(90deg, var(--accent) calc(var(--p) * 100%), #fff calc(var(--p) * 100%));
+  background: linear-gradient(90deg, var(--accent) calc(var(--p) * 100%), var(--lyric) calc(var(--p) * 100%));
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; white-space: pre; }
-.lyrics .cur .w .t { filter: drop-shadow(0 0 .035em #07060b) drop-shadow(0 0 .035em #07060b) drop-shadow(0 .06em .18em rgba(0,0,0,.7)); }
-.lyrics .w .r { color: #e8e2f6; font-size: max(.6875rem, .4em); font-weight: 600; letter-spacing: .02em; min-height: 1.2em; order: -1; }
+.lyrics .cur .w .t { filter: drop-shadow(0 0 .035em #0b0d0e) drop-shadow(0 0 .035em #0b0d0e) drop-shadow(0 .06em .18em rgba(0,0,0,.7)); }
+.lyrics .w .r { color: var(--label); font-size: max(.6875rem, .4em); font-weight: 600; letter-spacing: .02em; min-height: 1.2em; order: -1; }
 .lyrics .prev .w .r, .lyrics .next .w .r { display: none; }   /* romanization only where you sing */
 .lyrics .w.sp { width: .3em; }
 .lyrics.noroman .w .r { display: none; }
@@ -254,7 +255,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 .ctlrow .l { justify-self: start; display: flex; gap: 8px; }
 .ctlrow .c { display: flex; gap: 12px; align-items: center; }
 .ctlrow .r { justify-self: end; display: flex; gap: 8px; align-items: center; }
-.grp { display: inline-flex; align-items: center; gap: 2px; background: rgba(38,33,47,.85); border-radius: 999px; padding: 0 4px; min-height: var(--hit); }
+.grp { display: inline-flex; align-items: center; gap: 2px; background: rgba(40,43,47,.85); border-radius: 999px; padding: 0 4px; min-height: var(--hit); }
 .grp .lbl { font-size: .75rem; color: var(--label-2); padding: 0 6px; white-space: nowrap; font-weight: 600; }
 .grp .val { min-width: 2.2rem; text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; }
 .grp .btn { background: transparent; }
@@ -270,7 +271,7 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 .spin { display: inline-block; width: .9em; height: .9em; border: 2px solid var(--label-2); border-top-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.overlay { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(8,7,14,.74); backdrop-filter: blur(6px); text-align: center; padding: 16px; }
+.overlay { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(10,12,13,.74); backdrop-filter: blur(6px); text-align: center; padding: 16px; }
 .overlay .box { display: grid; gap: 12px; justify-items: center; max-width: 560px; }
 .overlay .big { font-size: clamp(3rem, 14vw, 8rem); font-weight: 900; color: var(--warn); line-height: 1; font-variant-numeric: tabular-nums; }
 .overlay .msg { font-size: clamp(1.25rem, 3.6vw, 1.8rem); font-weight: 700; }
@@ -375,5 +376,5 @@ body.editing .sw[data-line]:hover .st { background: rgba(255,207,90,.15); border
 .lyrics .w .c { display: none; order: -2; font-size: max(.6875rem, .42em); font-weight: 800; min-height: 1.25em; white-space: pre;
   -webkit-text-fill-color: var(--chord); align-self: flex-start; }
 .lyrics.withchords .w .c { display: block; }
-.lyrics .w .c.now { -webkit-text-fill-color: #fff; text-shadow: 0 0 10px var(--chord); }
+.lyrics .w .c.now { -webkit-text-fill-color: var(--lyric); text-shadow: 0 0 10px var(--chord); }
 .lyrics .gapchord { color: var(--chord); font-weight: 800; font-size: clamp(1.4rem, 5vw, 3rem); letter-spacing: 0; }
