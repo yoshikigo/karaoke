@@ -1,6 +1,7 @@
 import { api, toast, el, fmtTime, downloadVideo, LANG_NAMES } from "./api.js";
 import { openMenu } from "./menu.js";
 import { spring, project, rubberband, Velocity } from "./spring.js";
+import { sheetMenu, backingMenu, downloadSheet } from "./downloads.js";
 
 const $ = (id) => document.getElementById(id);
 const STAGE = { queued: "排隊中", downloading: "下載中", separating: "分離人聲與伴奏", lyrics: "找歌詞",
@@ -115,6 +116,8 @@ function row(s) {
     "-",
     { label: "下載伴唱（m4a）", href: `/api/songs/${s.video_id}/download`, download: true },
     { label: "下載伴唱影片（MP4）", onClick: () => downloadVideo(s.video_id, 0, more) },
+    { label: "下載吉他譜（TXT）", onClick: () => downloadSheet(s.video_id, "txt", 0) },
+    { label: "下載吉他譜（ChordPro）", onClick: () => downloadSheet(s.video_id, "cho", 0) },
     "-",
     { label: "刪除歌曲…", destructive: true, onClick: () => del(s) },
   ], { title: s.title || s.video_id }));
@@ -128,6 +131,9 @@ function row(s) {
     el("div", { class: "acts" },
       el("a", { class: "btn primary", href, "aria-label": `唱「${s.title || s.video_id}」`, text: "唱" }),
       el("button", { class: "btn wide-only", text: "點歌", onclick: () => askSinger(s) }),
+      el("a", { class: "btn wide-only", href: `/chords?v=${s.video_id}`, title: "開啟吉他譜", text: "🎸 吉他譜" }),
+      dlBtn("⬇ 吉他譜", "下載吉他譜", (b) => sheetMenu(b, s.video_id, 0)),
+      dlBtn("⬇ 伴唱", "下載伴唱", (b) => backingMenu(b, s.video_id, 0)),
       more));
   for (const a of art.querySelectorAll("a")) a.draggable = false;     // a native link drag would cancel the swipe
   art.addEventListener("pointerdown", (e) => swipeRow(e, art, s));
@@ -186,6 +192,12 @@ function swipeRow(e, art, s) {
   };
   const cleanup = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
   addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+}
+
+function dlBtn(text, label, open) {
+  const b = el("button", { class: "btn wide-only", "aria-label": label, "aria-haspopup": "menu", title: label, text });
+  b.addEventListener("click", () => open(b));
+  return b;
 }
 
 function highlight(vid) {

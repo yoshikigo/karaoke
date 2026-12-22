@@ -1,5 +1,6 @@
 import { api, toast, el, waitJob } from "./api.js";
-import { attachChords, chordName, parseChord, suggestCapo, useFlats, shiftKey, keyName, fingering, diagramSVG, quality, compressRepeats, sheetText, chordPro } from "./chords.js";
+import { saveText } from "./downloads.js";
+import { attachChords, chordName, parseChord, suggestCapo, useFlats, shiftKey, keyName, fingering, diagramSVG, quality, compressRepeats, exportSheet } from "./chords.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -159,32 +160,13 @@ $("diag").addEventListener("change", () => { prefs.diag = $("diag").checked; sav
 $("fplus").addEventListener("click", () => { prefs.font = Math.min(2, +(prefs.font + 0.1).toFixed(1)); save(); render(); });
 $("fminus").addEventListener("click", () => { prefs.font = Math.max(0.6, +(prefs.font - 0.1).toFixed(1)); save(); render(); });
 $("print").addEventListener("click", () => window.print());
-function exportInfo() {
-  const lines = (lyrics && lyrics.lines) || [];
-  const at = attachChords(lines, doc.changes, off());
-  const fmt = (c) => chordName(c, shapeShift(), { flats: useFlats(shiftKey(doc.key, shapeShift())), simple: prefs.simple });
-  const keyTxt = keyName(shiftKey(doc.key, shift));
-  const base = `${(song.title || vid).replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").trim().slice(0, 70)}（吉他譜 ${keyTxt}${capo ? ` Capo${capo}` : ""}）`;
-  return { lines, at, fmt, keyTxt, base };
-}
-function download(name, text, type) {
-  const url = URL.createObjectURL(new Blob(["\ufeff" + text], { type: `${type};charset=utf-8` }));
-  const a = el("a", { href: url, download: name });
-  document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
-$("dltxt").addEventListener("click", () => {
+function download(format) {
   if (!doc) return;
-  const x = exportInfo();
-  const head = [song.title || vid, song.artist, `Key：${x.keyTxt}${capo ? `　Capo ${capo}（彈 ${keyName(shiftKey(doc.key, shapeShift()))} 調指法）` : ""}`].filter(Boolean);
-  download(`${x.base}.txt`, sheetText(x.lines, x.at, x.fmt, head), "text/plain");
-});
-$("dlcho").addEventListener("click", () => {
-  if (!doc) return;
-  const x = exportInfo();
-  download(`${x.base}.cho`, chordPro(x.lines, x.at, x.fmt, { title: song.title, artist: song.artist,
-    key: keyName(shiftKey(doc.key, shapeShift())), capo }), "text/plain");
-});
+  const { name, text } = exportSheet(format, { song, vid, lyrics, doc, shift, capo, simple: prefs.simple });
+  saveText(name, text);
+}
+$("dltxt").addEventListener("click", () => download("txt"));
+$("dlcho").addEventListener("click", () => download("cho"));
 let rt;
 window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(spread, 150); });
 

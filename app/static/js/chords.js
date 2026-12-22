@@ -260,3 +260,19 @@ export function chordPro(lines, at, fmt, meta = {}) {
   gap(lines.length);
   return out.join("\n").trimEnd() + "\n";
 }
+
+/** Build a downloadable sheet. shift = sounding transposition, capo = capo fret; returns { name, text }. */
+export function exportSheet(format, { song = {}, vid = "", lyrics = null, doc, shift = 0, capo = 0, simple = false }) {
+  const lines = (lyrics && lyrics.lines) || [];
+  const off = ((lyrics && lyrics.offset_ms) || 0) / 1000;
+  const n = shift - capo;
+  const at = attachChords(lines, doc.changes, off);
+  const fmt = (c) => chordName(c, n, { flats: useFlats(shiftKey(doc.key, n)), simple });
+  const keyTxt = keyName(shiftKey(doc.key, shift));
+  const base = `${(song.title || vid).replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").trim().slice(0, 70)}（吉他譜 ${keyTxt}${capo ? ` Capo${capo}` : ""}）`;
+  if (format === "cho") {
+    return { name: `${base}.cho`, text: chordPro(lines, at, fmt, { title: song.title, artist: song.artist, key: keyName(shiftKey(doc.key, n)), capo }) };
+  }
+  const head = [song.title || vid, song.artist, `Key：${keyTxt}${capo ? `　Capo ${capo}（彈 ${keyName(shiftKey(doc.key, n))} 調指法）` : ""}`].filter(Boolean);
+  return { name: `${base}.txt`, text: sheetText(lines, at, fmt, head) };
+}
