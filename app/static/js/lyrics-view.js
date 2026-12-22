@@ -1,3 +1,5 @@
+import { attachChords, activeIndex } from "./chords.js";
+
 // Renders previous / current / next lyric lines with per-word wipe and an optional romanization row.
 
 export function findLine(lines, t) {
@@ -23,6 +25,8 @@ export class LyricsView {
     this.key = null;
     this.curWords = [];
     this.romanOn = true;
+    this.chords = null;      // { at, changes, off, fmt } when the guitar chords are shown
+    this.curChords = [];
     this.root.replaceChildren();
     this.prevEl = this._row("ln prev");
     this.curEl = this._row("ln cur");
@@ -34,7 +38,15 @@ export class LyricsView {
   setLyrics(doc) {
     this.lines = (doc && doc.lines) || [];
     this.key = null;
+    if (this.chords) this.chords.at = attachChords(this.lines, this.chords.changes, this.chords.off);
     this.setRoman(doc ? doc.romanize !== false && this.romanOn : this.romanOn);
+  }
+
+  /** Show chords above the words; changes are in audio time, off = lyric offset (s), fmt(change) → label. */
+  setChords(changes, off, fmt) {
+    this.chords = changes ? { at: attachChords(this.lines, changes, off), changes, off, fmt } : null;
+    this.root.classList.toggle("withchords", !!changes);
+    this.key = null;
   }
 
   setRoman(on) { this.romanOn = on; this.root.classList.toggle("noroman", !on); }
@@ -52,12 +64,22 @@ export class LyricsView {
     const wrap = document.createElement("div");
     wrap.className = "words";
     const spans = [];
+    const chordSpans = [];
+    const li = this.chords ? this.lines.indexOf(line) : -1;
+    const per = li >= 0 ? this.chords.at.lines[li] : [];
     const words = line.words && line.words.length ? line.words : [{ s: line.start, e: line.end, t: line.text, r: line.roman || "" }];
     words.forEach((w, i) => {
       const span = document.createElement("span");
       span.className = "w";
       const r = document.createElement("span"); r.className = "r"; r.textContent = w.r || " ";
       const tt = document.createElement("span"); tt.className = "t"; tt.textContent = w.t;
+      if (this.chords) {
+        const here = per.filter((x) => x.w === i);
+        const c = document.createElement("span"); c.className = "c";
+        c.textContent = here.length ? here.map((x) => this.chords.fmt(x.c)).join(" ") : " ";
+        if (here.length) chordSpans.push([c, here[here.length - 1].c.t + this.chords.off]);
+        span.append(c);
+      }
       span.append(r, tt);
       wrap.appendChild(span);
       spans.push([span, w]);
@@ -67,7 +89,7 @@ export class LyricsView {
         const sp = document.createElement("span"); sp.className = "w sp"; wrap.appendChild(sp);
       }
     });
-    return { node: wrap, spans };
+    return { node: wrap, spans, chordSpans };
   }
 
   _dots(t, nextStart) {
@@ -105,20 +127,35 @@ export class LyricsView {
       this.prevEl.replaceChildren(prev ? this._lineNode(prev).node : "");
       this.nextEl.replaceChildren(next ? this._lineNode(next).node : "");
       if (main) {
-        const { node, spans } = this._lineNode(main);
+        const { node, spans, chordSpans } = this._lineNode(main);
         this.curEl.replaceChildren(node);
         this.curWords = main === cur ? spans : [];
+        this.curChords = chordSpans;
       } else {
         this.curEl.replaceChildren();
         this.curWords = [];
+        this.curChords = [];
       }
       this._dotsKey = null;
     }
     if (dotsFor) {
-      const k = Math.ceil(dotsFor.start - t);
-      if (k !== this._dotsKey) { this._dotsKey = k; this.curEl.replaceChildren(this._dots(t, dotsFor.start)); }
+      let label = "";
+      if (this.chords) {
+        const a = activeIndex(this.chords.changes, t - this.chords.off);
+        if (a >= 0 && this.chords.changes[a].r !== null) label = this.chords.fmt(this.chords.changes[a]);
+      }
+      const k = `${Math.ceil(dotsFor.start - t)}|${label}`;
+      if (k !== this._dotsKey) {
+        this._dotsKey = k;
+        const d = this._dots(t, dotsFor.start);
+        if (label) { const g = document.createElement("div"); g.className = "gapchord"; g.textContent = label; d.prepend(g, document.createElement("br")); }
+        this.curEl.replaceChildren(d);
+      }
       return;
     }
     for (const [span, w] of this.curWords) span.style.setProperty("--p", wordProgress(w, t).toFixed(3));
+    let now = null;
+    for (const [c, ct] of this.curChords) if (ct <= t + 0.05) now = c;
+    for (const [c] of this.curChords) c.classList.toggle("now", c === now);
   }
 }

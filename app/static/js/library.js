@@ -52,7 +52,7 @@ function renderJobs(jobs) {
   box.replaceChildren(...jobs.map((j) => {
     const title = j.title || j.video_id;
     const what = j.kind === "render" ? `轉調 ${j.params.semitone > 0 ? "+" : ""}${j.params.semitone}` :
-      j.kind === "video" ? "製作 MP4" : j.kind === "retranscribe" ? "重新辨識歌詞" : STAGE[j.state] || j.state;
+      j.kind === "video" ? "製作 MP4" : j.kind === "chords" ? "辨識和弦" : j.kind === "retranscribe" ? "重新辨識歌詞" : STAGE[j.state] || j.state;
     const bar = el("div", { class: "bar" }, el("i", { style: { width: `${j.progress || 0}%` } }));
     return el("div", { class: "job" },
       el("div", { class: "row" }, el("strong", { text: title }), el("span", { class: "spacer" }),
@@ -91,6 +91,7 @@ function card(s) {
     ready ? el("a", { class: "btn primary", href: `/player?v=${s.video_id}`, text: "▶ 唱" }) : null,
     ready ? el("button", { class: "btn", text: "＋點歌", onclick: () => askSinger(s) }) : null,
     ready ? el("a", { class: "btn ghost", href: `/edit?v=${s.video_id}`, text: "歌詞" }) : null,
+    ready ? el("a", { class: "btn ghost", href: `/chords?v=${s.video_id}`, text: "🎸 吉他譜" }) : null,
     ready ? el("a", { class: "btn ghost", href: `/api/songs/${s.video_id}/download`, download: true, title: "下載伴唱（原 Key，無人聲）", text: "⬇ 伴唱" }) : null,
     ready ? el("button", { class: "btn ghost", title: "下載伴唱影片（原 Key，含逐字歌詞）", text: "⬇ MP4", onclick: (ev) => downloadVideo(s.video_id, 0, ev.currentTarget) }) : null,
     s.status === "failed" ? el("button", { class: "btn", text: "重試", onclick: () => retry(s) }) : null,

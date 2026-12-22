@@ -93,6 +93,8 @@ class Worker:
                 self.process(job)
             elif kind == "render":
                 self.do_render(job)
+            elif kind == "chords":
+                self.do_chords(job)
             elif kind == "video":
                 self.do_video(job)
             elif kind == "retranscribe":
@@ -159,6 +161,8 @@ class Worker:
         # 5) done → prerender common keys in idle time
         self._set(jid, "rendering", message="完成")
         self.db.upsert_song(vid, status="ready")
+        if not sp.chords.is_file() and not self.db.find_active_job(vid, "chords"):
+            self.db.create_job(vid, "chords", {}, priority=8)
         for n in range(1, max(0, self.s.prerender_semitones) + 1):
             for st in (-n, n):
                 if not render.is_rendered(self.s.data_dir, vid, st) and \
@@ -437,3 +441,22 @@ class Worker:
                 self.db.update_job(jid, progress=last)
 
         video.make_video(self.s.data_dir, vid, n, self.db.get_song(vid) or {}, self.s.tmp_dir / jid, prog)
+
+    def do_chords(self, job: dict) -> None:
+        """吉他譜: recognise chords on the backing track. A hand-edited sheet is only replaced when forced."""
+        from .pipeline import chords
+
+        jid, vid = job["id"], job["video_id"]
+        sp = SongPaths(self.s.data_dir, vid)
+        old = read_json(sp.chords)
+        if old and old.get("source") == "edited" and not (job.get("params") or {}).get("force"):
+            return
+        src = sp.stem("no_vocals")
+        if not src.is_file():
+            raise JobFailed("找不到伴奏音軌，請先重新處理歌曲")
+        self._set(jid, "rendering", message="辨識和弦")
+        self.db.update_job(jid, progress=10)
+        doc = chords.recognize(src)
+        doc["at"] = time.time()
+        write_json(sp.chords, doc)
+        sp.chords_auto.unlink(missing_ok=True)

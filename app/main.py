@@ -117,9 +117,9 @@ def create_app(settings: Settings | None = None, worker: Worker | None = None) -
         loc = ".".join(str(x) for x in first.get("loc", []))
         return err(422, "validation_error", f"{loc}: {first.get('msg', 'invalid')}")
 
-    from .api import jobs, lyrics, queue, songs, system
+    from .api import chords, jobs, lyrics, queue, songs, system
 
-    for mod in (system, songs, lyrics, jobs, queue):
+    for mod in (system, songs, lyrics, chords, jobs, queue):
         app.include_router(mod.router)
 
     @app.get("/", include_in_schema=False)
@@ -133,6 +133,10 @@ def create_app(settings: Settings | None = None, worker: Worker | None = None) -
     @app.get("/edit", include_in_schema=False)
     def edit():
         return page("edit.html")
+
+    @app.get("/chords", include_in_schema=False)
+    def chord_sheet():
+        return page("chords.html")
 
     @app.get("/login.html", include_in_schema=False)
     def login_page():

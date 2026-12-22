@@ -68,6 +68,8 @@ def test_process_end_to_end(worker):
     # prerender jobs queued (±1) at low priority
     renders = [x for x in db.list_jobs(active=True) if x["kind"] == "render"]
     assert sorted(x["params"]["semitone"] for x in renders) == [-1, 1]
+    chords_jobs = [x for x in db.list_jobs(active=True) if x["kind"] == "chords"]
+    assert len(chords_jobs) == 1 and chords_jobs[0]["priority"] < min(x["priority"] for x in renders)
     assert all(x["priority"] == 9 for x in renders)
     run_all(worker)
     from app.pipeline.render import rendered_semitones

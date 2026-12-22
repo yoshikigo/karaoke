@@ -2,6 +2,7 @@ import { api, toast, fmtTime, sleep, waitJob, summaryZh, downloadVideo, LANG_NAM
 import { Engine } from "./audio-engine.js";
 import { LyricsView } from "./lyrics-view.js";
 import { AutoStop } from "./vad.js";
+import { chordName, useFlats, shiftKey } from "./chords.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -11,7 +12,7 @@ const singer = params.get("singer");
 
 // ---------------------------------------------------------------- preferences (per browser)
 const PREF_KEY = "karaoke.player";
-const prefs = { silenceSec: 10, countdownSec: 5, stopSec: 60, sensitivity: "mid", roman: true, guide: 0, autostop: false };
+const prefs = { silenceSec: 10, countdownSec: 5, stopSec: 60, sensitivity: "mid", roman: true, guide: 0, autostop: false, chords: false };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREF_KEY) || "{}")); } catch (_) { /* storage blocked */ }
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (_) { /* ignore */ } };
 
@@ -61,6 +62,7 @@ async function boot() {
     $("startbtn").disabled = false;
     $("startbtn").focus();
     autoAlign();
+    if (prefs.chords) loadChords(false);
     updateOffset();
     $("guide").value = Math.round(prefs.guide * 100);
     $("guideval").textContent = Math.round(prefs.guide * 100);
@@ -117,6 +119,7 @@ async function changeKey(delta) {
     toast(`轉調失敗：${e.message}`, { error: true });
   } finally {
     v.textContent = engine.semitone > 0 ? `+${engine.semitone}` : String(engine.semitone);
+    applyChords();
     updateDownload();
     $("keyup").disabled = $("keydown").disabled = false;
   }
@@ -146,6 +149,7 @@ function updateOffset() {
   const d = -offsetMs / 1000;
   $("offval").textContent = (d > 0 ? "+" : "") + d.toFixed(1);
   $("offsave").classList.toggle("hidden", offsetMs === savedOffset);
+  applyChords();
 }
 function nudge(ms) { offsetMs = Math.max(-5000, Math.min(5000, offsetMs + ms)); updateOffset(); }
 // "+" = lyrics later (display time = audio time + offset → negative offset delays lyrics)
@@ -202,6 +206,38 @@ async function runAlign(opts = {}) {
 }
 $("offauto").addEventListener("click", () => runAlign());
 $("s_align").addEventListener("click", () => runAlign());
+
+// ---------------------------------------------------------------- 吉他和弦
+let chordDoc = null, chordLoading = false;
+function sheetSimple() { try { return !!JSON.parse(localStorage.getItem("karaoke.sheet") || "{}").simple; } catch (_) { return false; } }
+function applyChords() {
+  $("sheetlink").href = `/chords?v=${vid}&key=${engine.semitone}`;
+  if (!prefs.chords || !chordDoc) { view.setChords(null); return; }
+  const n = engine.semitone, flats = useFlats(shiftKey(chordDoc.key, n)), simple = sheetSimple();
+  view.setChords(chordDoc.changes, offsetMs / 1000, (c) => chordName(c, n, { flats, simple }));
+}
+async function loadChords(announce) {
+  if (chordLoading) return;
+  chordLoading = true;
+  try {
+    let r = await api(`/api/songs/${vid}/chords`);
+    if (!r.chords) {
+      if (announce) toast("正在辨識和弦（約 10–40 秒），好了會自動顯示");
+      const j = r.job || await api(`/api/songs/${vid}/chords`, { method: "POST", body: {} });
+      const id = j.id || j.job_id;
+      if (id) await waitJob(id, null, { interval: 2000 });
+      r = await api(`/api/songs/${vid}/chords`);
+    }
+    chordDoc = r.chords;
+  } catch (e) { if (announce) toast(`和弦辨識失敗：${e.message}`, { error: true }); }
+  finally { chordLoading = false; }
+  applyChords();
+}
+function toggleChords(on) {
+  prefs.chords = on ?? !prefs.chords; savePrefs();
+  $("s_chords").checked = prefs.chords;
+  if (prefs.chords && !chordDoc) loadChords(true); else applyChords();
+}
 
 // ---------------------------------------------------------------- auto-stop
 function setupAutostop(ctx) {
@@ -295,6 +331,7 @@ function loadSettingsUI() {
   $("s_stop").value = prefs.stopSec;
   $("s_sens").value = prefs.sensitivity;
   $("s_roman").checked = prefs.roman;
+  $("s_chords").checked = prefs.chords;
 }
 function applySettings() {
   prefs.silenceSec = Math.max(3, Number($("s_silence").value) || 10);
@@ -303,10 +340,11 @@ function applySettings() {
   prefs.sensitivity = $("s_sens").value;
   prefs.roman = $("s_roman").checked;
   view.setRoman(prefs.roman);
+  if ($("s_chords").checked !== prefs.chords) toggleChords($("s_chords").checked);
   autostop && autostop.configure(prefs);
   savePrefs();
 }
-for (const id of ["s_silence", "s_countdown", "s_stop", "s_sens", "s_roman"]) $(id).addEventListener("change", applySettings);
+for (const id of ["s_silence", "s_countdown", "s_stop", "s_sens", "s_roman", "s_chords"]) $(id).addEventListener("change", applySettings);
 $("gear").addEventListener("click", () => { loadSettingsUI(); $("settings").classList.toggle("hidden"); });
 $("sclose").addEventListener("click", () => $("settings").classList.add("hidden"));
 
@@ -325,6 +363,7 @@ document.addEventListener("keydown", (e) => {
   else if (k === "m" || k === "M") toggleGuide();
   else if (k === "r" || k === "R") { prefs.roman = !prefs.roman; view.setRoman(prefs.roman); savePrefs(); }
   else if (k === "n" || k === "N") goNext(false);
+  else if (k === "c" || k === "C") toggleChords();
   else if (k === "f" || k === "F") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
 });
 

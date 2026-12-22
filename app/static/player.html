@@ -68,13 +68,14 @@
     <select id="s_sens"><option value="low">低（吵雜）</option><option value="mid">中</option><option value="high">高（安靜）</option></select>
   </label>
   <label class="opt">顯示羅馬拼音 <input type="checkbox" id="s_roman"></label>
+  <label class="opt">顯示吉他和弦（C） <input type="checkbox" id="s_chords"></label>
   <div class="opt"><button class="btn" id="s_align">🎯 自動校正歌詞</button><span class="small muted" id="alignstatus"></span></div>
   <div class="kbd">
     <b>Space</b> 播放/暫停　<b>←</b><b>→</b> 快轉 5 秒　<b>↑</b><b>↓</b> 升降 Key<br>
-    <b>[</b><b>]</b> 歌詞微調　<b>M</b> 導唱開關　<b>R</b> 羅馬拼音　<b>N</b> 下一首　<b>F</b> 全螢幕
+    <b>[</b><b>]</b> 歌詞微調　<b>M</b> 導唱開關　<b>R</b> 羅馬拼音　<b>C</b> 和弦　<b>N</b> 下一首　<b>F</b> 全螢幕
   </div>
   <div class="small muted" id="micdebug"></div>
-  <div class="row"><a class="btn ghost" id="editlink" href="#">編輯歌詞</a><div class="spacer"></div><button class="btn" id="sclose">關閉</button></div>
+  <div class="row"><a class="btn ghost" id="editlink" href="#">編輯歌詞</a><a class="btn ghost" id="sheetlink" href="#">🎸 吉他譜</a><div class="spacer"></div><button class="btn" id="sclose">關閉</button></div>
 </div>
 
 <div class="overlay" id="startov">

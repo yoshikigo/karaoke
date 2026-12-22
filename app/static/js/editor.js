@@ -28,6 +28,7 @@ async function load() {
   const s = await api(`/api/songs/${vid}`);
   $("title").textContent = s.title || vid;
   $("singlink").href = `/player?v=${vid}`;
+  $("sheetlink").href = `/chords?v=${vid}`;
   $("b_export").href = `/api/songs/${vid}/lyrics.lrc`;
   $("b_export").setAttribute("download", `${(s.title || vid).replace(/[\\/:*?"<>|]/g, "_")}.lrc`);
   try { doc = await api(`/api/songs/${vid}/lyrics`); }

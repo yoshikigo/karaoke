@@ -33,6 +33,8 @@ class SongPaths:
         self.envelope = self.root / "envelope.json"
         self.envelope_fine = self.root / "envelope_fine.json"
         self.align_report = self.root / "align.json"
+        self.chords = self.root / "chords.json"
+        self.chords_auto = self.root / "chords.auto.json"
         self.asr_meta = self.asr_dir / "response.meta.json"
 
     def stem(self, name: str, semitone: int = 0) -> Path:

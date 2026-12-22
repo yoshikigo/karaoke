@@ -27,7 +27,7 @@ RUN pip install --index-url "${TORCH_INDEX}" ${TORCH_SPEC}
 
 COPY requirements.txt /tmp/requirements.txt
 RUN pip install -r /tmp/requirements.txt \
- && python -c "import demucs.pretrained, demucs.apply, pykakasi, pypinyin, korean_romanizer, opencc, unidecode, yt_dlp, fastapi; print('deps ok')"
+ && python -c "import demucs.pretrained, demucs.apply, pykakasi, pypinyin, korean_romanizer, opencc, unidecode, yt_dlp, fastapi, librosa; print('deps ok')"
 
 # lyrics in the karaoke MP4 (separate layer: keeps the PyTorch layer cached on upgrade)
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-noto-cjk \

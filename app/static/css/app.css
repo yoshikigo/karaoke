@@ -197,3 +197,55 @@ table.lines .ops .btn { min-height: 1.9rem; padding: .05rem .5rem; font-size: .8
 table.lines tr.conf-low td { background: rgba(255,170,0,.16); }
 table.lines tr.conf-mid td { background: rgba(255,170,0,.06); }
 table.lines tr.conf-low.active td, table.lines tr.conf-mid.active td { background: rgba(255,79,139,.14); }
+
+/* ================= 吉他譜 ================= */
+:root { --sheet-scale: 1; --chord: var(--accent-2); }
+.sheet-tools { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .3rem 0 .6rem; }
+.sheet-tools .btn { min-height: 2.2rem; font-size: .9rem; }
+.sheet-tools select { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: .2rem .4rem; }
+.diagrams { display: flex; flex-wrap: wrap; gap: .3rem; margin: .6rem 0 1rem; }
+.diagrams .cd { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .2rem .3rem; }
+.diagrams svg line { stroke: var(--muted); stroke-width: 1; }
+.diagrams svg line.nut { stroke: var(--text); stroke-width: 3; }
+.diagrams svg .dot { fill: var(--text); }
+.diagrams svg .open { fill: none; stroke: var(--text); stroke-width: 1.2; }
+.diagrams svg text { fill: var(--muted); font-size: 9px; font-family: var(--font); }
+.diagrams svg text.cn { fill: var(--chord); font-size: 13px; font-weight: 700; }
+.sheet-body { font-size: calc(1.25rem * var(--sheet-scale)); line-height: 1.25; display: grid; gap: .55em; padding-bottom: 2rem; }
+.sl { display: flex; flex-wrap: wrap; align-items: flex-end; }
+.sw { display: inline-flex; flex-direction: column; align-items: flex-start; }
+.sl:not(.gap) .sch { position: relative; width: 0; overflow: visible; }
+.sl:not(.gap) .sch .sc { position: relative; }
+.sl:not(.gap) .sch > * , .sl:not(.gap) .sch { white-space: nowrap; }
+.sl .rep { display: inline-flex; align-items: center; gap: .5em; color: var(--muted); }
+.sl .rep .times { font-size: .75em; color: var(--text); }
+.sw.space { width: .35em; }
+.sch { font-size: .72em; font-weight: 700; color: var(--chord); min-height: 1.25em; white-space: nowrap; }
+.sc + .sc { margin-left: .4em; }
+.sc.carry { opacity: .75; }
+.st { white-space: pre; }
+.sl.gap { gap: .2em .9em; align-items: center; color: var(--muted); }
+.sl.gap .tag { font-size: .7em; border: 1px solid var(--line); border-radius: 999px; padding: 0 .55em; }
+.sl.gap .sch, .sl.gap .sc { font-size: .9em; min-height: 0; padding: 0; }
+.sl.spacer-row { height: .5em; }
+.sheet-note { margin-top: 1rem; }
+body.editing .sc, body.editing .sw[data-line] { cursor: pointer; }
+body.editing .sc { border-bottom: 1px dashed var(--chord); }
+body.editing .sw[data-line]:hover .st { background: rgba(255,209,102,.15); border-radius: 4px; }
+@media print {
+  :root { --chord: #b00040; }
+  body.sheetpage { background: #fff; color: #000; }
+  body.sheetpage .topbar, .sheet-tools, .sheet-status, .sheet-note, #edithelp, #toast { display: none !important; }
+  .diagrams .cd { background: none; border-color: #ccc; break-inside: avoid; }
+  .diagrams svg .dot { fill: #000; } .diagrams svg line { stroke: #555; } .diagrams svg line.nut { stroke: #000; }
+  .diagrams svg .open { stroke: #000; } .diagrams svg text { fill: #333; }
+  .sheet-body { font-size: calc(13pt * var(--sheet-scale)); }
+  .sl { break-inside: avoid; }
+  .sl.gap { color: #444; } .sl.gap .tag { border-color: #999; }
+}
+/* chords in the player */
+.lyrics .w .c { display: none; order: -2; color: var(--chord); font-size: .42em; font-weight: 800; min-height: 1.25em; white-space: pre;
+  -webkit-text-fill-color: var(--chord); align-self: flex-start; }
+.lyrics.withchords .w .c { display: block; }
+.lyrics .w .c.now { -webkit-text-fill-color: #fff; text-shadow: 0 0 10px var(--chord); }
+.lyrics .gapchord { color: var(--chord); font-weight: 800; font-size: clamp(1.4rem, 5vw, 3rem); }
