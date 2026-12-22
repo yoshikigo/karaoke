@@ -163,14 +163,12 @@ body.home { --toast-bottom: 16px; }
 .song .meta { color: var(--label-2); font-size: .8125rem; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .song .acts { display: flex; gap: 4px; align-items: center; }
 .song .acts .wide-only { display: none; }
+/* wide: horizontal cards — thumbnail, title, actions on one line */
 @media (min-width: 700px) {
-  .songs { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; background: none; border-radius: 0; overflow: visible; }
-  .song { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; padding: 0; border-radius: var(--r-m); overflow: hidden; gap: 0; }
-  .song .thumb { border-radius: 0; }
-  .song .info { padding: 12px 14px 4px; }
-  .song .acts { padding: 8px 10px 12px 14px; }
+  .songs { grid-template-columns: repeat(auto-fill, minmax(min(100%, 600px), 1fr)); gap: 10px; background: none; border-radius: 0; overflow: visible; }
+  .song { grid-template-columns: 148px minmax(0, 1fr) auto; gap: 14px; padding: 10px 10px 10px 10px; border-radius: var(--r-m); }
+  .song .title { font-size: 1.0625rem; }
   .song .acts .wide-only { display: inline-flex; }
-  .song .acts .more { margin-left: auto; }
 }
 
 /* 已點 (queue) */
@@ -212,7 +210,6 @@ body.home { padding-bottom: calc(76px + env(safe-area-inset-bottom)); --toast-bo
   body.home .qcol, body.home.tab-queue .libcol { display: block; }
   .qcol { position: sticky; top: 8px; }
   .qcol .large-title { font-size: 1.375rem; margin-top: 20px; }
-  .songs { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
 }
 
 /* ================= PLAYER ================= */
