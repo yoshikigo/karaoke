@@ -200,3 +200,63 @@ export function compressRepeats(items, same = (a, b) => a === b, maxLen = 8) {
   }
   return out;
 }
+
+// ---------------------------------------------------------------- export
+const wide = (ch) => /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/.test(ch);
+export const textWidth = (s) => [...s].reduce((a, ch) => a + (wide(ch) ? 2 : 1), 0);
+const needsSpace = (a, b) => /[A-Za-z0-9À-ɏ가-힯Ѐ-ӿ'’]$/.test(a) && /^[A-Za-z0-9À-ɏ가-힯Ѐ-ӿ]/.test(b);
+const wordsOf = (ln) => (ln.words && ln.words.length ? ln.words : [{ s: ln.start, e: ln.end, t: ln.text }]);
+
+function gapText(items, fmt) {
+  return compressRepeats(items.map((x) => fmt(x.c))).map((g) =>
+    (g.times > 1 ? `| ${g.items.join(" ")} | x${g.times}` : g.items.join(" "))).join("  ");
+}
+
+/** Plain-text sheet: chord row above each lyric row, aligned for a monospace font (CJK = 2 columns). */
+export function sheetText(lines, at, fmt, head = []) {
+  const out = [...head, ""];
+  const tag = (k) => (k === 0 ? "前奏" : k === lines.length ? "尾奏" : "間奏");
+  lines.forEach((ln, k) => {
+    if (at.gaps[k].length) out.push(`[${tag(k)}] ${gapText(at.gaps[k], fmt)}`, "");
+    const ws = wordsOf(ln);
+    let text = "", chordRow = "";
+    ws.forEach((w, i) => {
+      const labels = at.lines[k].filter((x) => x.w === i).map((x) => fmt(x.c));
+      if (labels.length) {
+        const col = textWidth(text);
+        const cur = textWidth(chordRow);
+        if (cur > col) text += " ".repeat(cur - col);          // two chords would collide: spread the lyric
+        chordRow += " ".repeat(Math.max(0, textWidth(text) - textWidth(chordRow))) + labels.join(" ") + " ";
+      }
+      text += w.t + (ws[i + 1] && needsSpace(w.t, ws[i + 1].t) ? " " : "");
+    });
+    if (chordRow.trim()) out.push(chordRow.trimEnd());
+    out.push(text.trimEnd(), "");
+  });
+  if (at.gaps[lines.length].length) out.push(`[${tag(lines.length)}] ${gapText(at.gaps[lines.length], fmt)}`, "");
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n";
+}
+
+/** ChordPro (.cho) for OnSong / SongbookPro / Ultimate Guitar-style apps. */
+export function chordPro(lines, at, fmt, meta = {}) {
+  const out = [];
+  if (meta.title) out.push(`{title: ${meta.title}}`);
+  if (meta.artist) out.push(`{artist: ${meta.artist}}`);
+  if (meta.key) out.push(`{key: ${meta.key}}`);
+  if (meta.capo) out.push(`{capo: ${meta.capo}}`);
+  out.push("");
+  const gap = (k) => {
+    if (!at.gaps[k].length) return;
+    out.push(`{comment: ${k === 0 ? "前奏" : k === lines.length ? "尾奏" : "間奏"}}`,
+      compressRepeats(at.gaps[k].map((x) => fmt(x.c))).map((g) =>
+        g.items.map((c) => `[${c}]`).join(" ") + (g.times > 1 ? ` x${g.times}` : "")).join("  "), "");
+  };
+  lines.forEach((ln, k) => {
+    gap(k);
+    const ws = wordsOf(ln);
+    out.push(ws.map((w, i) => at.lines[k].filter((x) => x.w === i).map((x) => `[${fmt(x.c)}]`).join("") + w.t +
+      (ws[i + 1] && needsSpace(w.t, ws[i + 1].t) ? " " : "")).join(""));
+  });
+  gap(lines.length);
+  return out.join("\n").trimEnd() + "\n";
+}

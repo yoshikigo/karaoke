@@ -82,3 +82,29 @@ test("repeats collapse", () => {
   assert.deepEqual(compressRepeats([..."aab"]).map((g) => [g.items.join(""), g.times]), [["a", 2], ["b", 1]]);
   assert.deepEqual(compressRepeats([]), []);
 });
+
+import { sheetText, chordPro, textWidth } from "../../app/static/js/chords.js";
+test("text and ChordPro export", () => {
+  const w = (s, e, t) => ({ s, e, t });
+  const lines = [
+    { start: 10, end: 14, text: "春天的花", words: [w(10, 11, "春"), w(11, 12, "天"), w(12, 13, "的"), w(13, 14, "花")] },
+    { start: 14, end: 18, text: "Walking home", words: [w(14, 16, "Walking"), w(16, 18, "home")] },
+  ];
+  const ch = [{ t: 2, r: 7, q: "" }, { t: 4, r: 4, q: "m" }, { t: 6, r: 7, q: "" }, { t: 8, r: 4, q: "m" },
+    { t: 10, r: 7, q: "" }, { t: 12, r: 0, q: "maj7" }, { t: 12.4, r: 2, q: "" }, { t: 16, r: 4, q: "m" }];
+  const at = attachChords(lines, ch, 0);
+  const fmt = (c) => chordName(c);
+  const txt = sheetText(lines, at, fmt, ["T"]).split("\n");
+  assert.equal(txt[2], "[前奏] | G Em | x2");
+  // chord row: G over 春 (col 0), Cmaj7 over 的 (col 4) — D (same word) right after it
+  assert.equal(txt[4], "G   Cmaj7 D");
+  assert.equal(txt[5], "春天的花");
+  assert.equal(txt[7].indexOf("Em"), "Walking ".length);
+  assert.equal(txt[8], "Walking home");
+  assert.equal(textWidth("春a"), 3);
+  const cho = chordPro(lines, at, fmt, { title: "測試", capo: 3, key: "G" }).split("\n");
+  assert.deepEqual(cho.slice(0, 3), ["{title: 測試}", "{key: G}", "{capo: 3}"]);
+  assert.ok(cho.includes("[G] [Em] x2"));
+  assert.ok(cho.includes("[G]春天[Cmaj7][D]的花"));
+  assert.ok(cho.includes("[D]Walking [Em]home"));
+});
