@@ -262,6 +262,8 @@ input[type=range] { accent-color: var(--accent); min-height: 28px; }
 .grp .val { min-width: 2.2rem; text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; }
 .grp .btn { background: transparent; }
 .grp input[type=range] { width: 6.5rem; }
+.ctl-extra { font-size: .9375rem; }
+@media (max-width: 1099px) { .ctl-extra { display: none !important; } }    /* narrow: these live in ⋯ */
 .btn.play { width: 60px; height: 60px; min-height: 60px; font-size: 1.4rem; padding: 0; }
 @media (max-width: 559px) {
   .ctlrow { grid-template-columns: auto auto; justify-content: space-between; row-gap: 10px; }

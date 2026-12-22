@@ -2,7 +2,8 @@ import { api, toast, fmtTime, sleep, waitJob, summaryZh, downloadVideo, LANG_NAM
 import { Engine } from "./audio-engine.js";
 import { LyricsView } from "./lyrics-view.js";
 import { AutoStop } from "./vad.js";
-import { chordName, useFlats, shiftKey } from "./chords.js";
+import { chordName, useFlats, shiftKey, attachChords, sheetText, chordPro, keyName } from "./chords.js";
+import { openMenu } from "./menu.js";
 import { Sheet } from "./sheet.js";
 import { reducedMotion } from "./spring.js";
 
@@ -104,7 +105,35 @@ $("seek").addEventListener("input", () => { seeking = true; $("tcur").textConten
 $("seek").addEventListener("change", () => { engine.seek(($("seek").value / 100) * engine.duration); seeking = false; });
 
 // ---------------------------------------------------------------- key
-function updateDownload() { $("download").href = `/api/songs/${vid}/download?semitone=${engine.semitone}`; }
+function updateDownload() {
+  $("download").href = $("dlback").href = `/api/songs/${vid}/download?semitone=${engine.semitone}`;
+  $("sheetbtn").href = `/chords?v=${vid}&key=${engine.semitone}`;
+}
+
+// 吉他譜 download, in the key you're singing in
+function saveText(name, text) {
+  const url = URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/plain;charset=utf-8" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+async function downloadSheet(kind) {
+  if (!chordDoc) { await loadChords(true); if (!chordDoc) return; }
+  const lines = (lyrics && lyrics.lines) || [];
+  const n = engine.semitone, key = shiftKey(chordDoc.key, n);
+  const fmt = (c) => chordName(c, n, { flats: useFlats(key), simple: sheetSimple() });
+  const at = attachChords(lines, chordDoc.changes, offsetMs / 1000);
+  const title = $("title").textContent || vid, artist = ($("sub").textContent || "").split(" · ")[0];
+  const base = `${title.replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").trim().slice(0, 70)}（吉他譜 ${keyName(key)}）`;
+  if (kind === "cho") saveText(`${base}.cho`, chordPro(lines, at, fmt, { title, artist, key: keyName(key) }));
+  else saveText(`${base}.txt`, sheetText(lines, at, fmt, [title, `Key：${keyName(key)}`]));
+}
+for (const id of ["dlsheet", "dlsheet2"]) {
+  $(id).addEventListener("click", () => openMenu($(id), [
+    { label: "純文字（TXT）", onClick: () => downloadSheet("txt") },
+    { label: "ChordPro（.cho，可匯入吉他譜 App）", onClick: () => downloadSheet("cho") },
+  ], { title: "下載吉他譜（目前的 Key）" }));
+}
 $("dlvideo").addEventListener("click", () => downloadVideo(vid, engine.semitone, $("dlvideo")));
 async function changeKey(delta) {
   if (engine.switching) return;

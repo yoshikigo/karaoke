@@ -5,7 +5,7 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-VERSION = "1.7.1"
+VERSION = "1.7.2"
 
 
 def _bool(name: str, default: bool) -> bool:
