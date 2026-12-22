@@ -12,13 +12,12 @@
 <div class="stage">
   <div class="bg" id="bg"></div>
   <div class="head">
-    <a class="btn icon ghost" href="/" aria-label="回歌庫" title="回歌庫">←</a>
-    <div class="song">
+    <a class="btn icon plain" href="/" aria-label="回歌庫" title="回歌庫">‹</a>
+    <div class="np">
       <div class="t" id="title">載入中…</div>
       <div class="s" id="sub"></div>
     </div>
-    <div class="spacer"></div>
-    <span class="pill off" id="micpill" title="自動停止狀態">🎤 自動停止：關</span>
+    <button class="pill off" id="micpill" aria-pressed="false" title="沒人唱就自動暫停，換下一首">🎤 自動停止：關</button>
   </div>
 
   <div class="lyrics" id="lyrics" aria-live="off"></div>
@@ -30,52 +29,74 @@
       <span id="tdur">0:00</span>
     </div>
     <div class="ctlrow">
-      <div class="grp" title="升降 Key（↑ / ↓）">
-        <span class="lbl">Key</span>
-        <button class="btn icon" id="keydown" aria-label="降 Key">♭</button>
-        <span class="val" id="keyval">0</span>
-        <button class="btn icon" id="keyup" aria-label="升 Key">♯</button>
+      <div class="l">
+        <div class="grp" title="升降 Key（↑ / ↓）">
+          <span class="lbl">Key</span>
+          <button class="btn icon" id="keydown" aria-label="降 Key">♭</button>
+          <span class="val" id="keyval" aria-live="polite">0</span>
+          <button class="btn icon" id="keyup" aria-label="升 Key">♯</button>
+        </div>
       </div>
-      <button class="btn primary play" id="play" aria-label="播放 / 暫停">▶</button>
-      <button class="btn icon" id="next" aria-label="下一首" title="下一首（N）">⏭</button>
-      <a class="btn hidden" id="download" download title="下載伴唱（目前的 Key，無人聲）">⬇ 伴唱</a>
-      <button class="btn hidden" id="dlvideo" title="下載伴唱影片（目前的 Key，含逐字歌詞）">⬇ MP4</button>
-      <div class="grp" title="導唱（原唱人聲）音量（M 靜音）">
-        <span class="lbl">導唱</span>
-        <input type="range" id="guide" min="0" max="100" step="5" value="0" aria-label="導唱音量">
-        <span class="val" id="guideval">0</span>
+      <div class="c">
+        <button class="btn primary play" id="play" aria-label="播放 / 暫停">▶</button>
+        <button class="btn icon" id="next" aria-label="切歌（下一首）" title="切歌（N）">⏭</button>
       </div>
-      <div class="grp" title="歌詞提早 / 延後（[ / ]）">
-        <span class="lbl">歌詞</span>
-        <button class="btn icon" id="offminus" aria-label="歌詞提早">−</button>
-        <span class="val" id="offval">0</span>
-        <button class="btn icon" id="offplus" aria-label="歌詞延後">＋</button>
-        <button class="btn hidden" id="offsave" style="font-size:.8rem">儲存</button>
-        <button class="btn icon" id="offauto" aria-label="自動校正歌詞" title="字幕跟導唱對不起來？自動校正">🎯</button>
+      <div class="r">
+        <div class="grp" title="導唱：原唱人聲的音量（M 開關）">
+          <span class="lbl">導唱</span>
+          <input type="range" id="guide" min="0" max="100" step="5" value="0" aria-label="導唱音量">
+          <span class="val" id="guideval">0</span>
+        </div>
+        <button class="btn icon" id="gear" aria-label="設定與下載" aria-haspopup="dialog" title="設定與下載">⋯</button>
       </div>
-      <button class="btn" id="autostop" aria-pressed="false" title="沒人唱就自動停止">🎤 自動停止</button>
-      <button class="btn icon" id="gear" aria-label="設定" title="設定">⚙</button>
     </div>
   </div>
 </div>
 
-<div class="settings hidden" id="settings">
-  <strong>設定</strong>
-  <label class="opt">沒人唱幾秒後警告 <input type="number" id="s_silence" min="3" max="60" step="1"></label>
-  <label class="opt">倒數幾秒後暫停 <input type="number" id="s_countdown" min="2" max="30" step="1"></label>
-  <label class="opt">暫停多久後換下一首（秒） <input type="number" id="s_stop" min="10" max="600" step="5"></label>
-  <label class="opt">麥克風靈敏度
-    <select id="s_sens"><option value="low">低（吵雜）</option><option value="mid">中</option><option value="high">高（安靜）</option></select>
-  </label>
-  <label class="opt">顯示羅馬拼音 <input type="checkbox" id="s_roman"></label>
-  <label class="opt">顯示吉他和弦（C） <input type="checkbox" id="s_chords"></label>
-  <div class="opt"><button class="btn" id="s_align">🎯 自動校正歌詞</button><span class="small muted" id="alignstatus"></span></div>
+<div class="settings hidden" id="settings" role="dialog" aria-modal="false" aria-labelledby="stitle">
+  <div class="grabber" aria-hidden="true"></div>
+  <div class="shead"><strong id="stitle">設定</strong><button class="btn plain" id="sclose">完成</button></div>
+
+  <h3>歌詞</h3>
+  <div class="group">
+    <div class="opt"><span>字幕時間 <span class="small muted">（[ ]）</span></span>
+      <span class="row" style="gap:4px">
+        <span class="grp">
+          <button class="btn icon" id="offminus" aria-label="歌詞提早 0.1 秒">−</button>
+          <span class="val" id="offval">0</span>
+          <button class="btn icon" id="offplus" aria-label="歌詞延後 0.1 秒">＋</button>
+        </span>
+        <button class="btn plain hidden" id="offsave">儲存</button>
+      </span>
+    </div>
+    <div class="opt"><span>字幕跟導唱對不起來？</span><span class="row" style="gap:6px"><span class="small muted" id="alignstatus"></span><button class="btn" id="offauto">🎯 自動校正</button></span></div>
+    <label class="opt">羅馬拼音（R） <input type="checkbox" id="s_roman"></label>
+    <label class="opt">吉他和弦（C） <input type="checkbox" id="s_chords"></label>
+  </div>
+
+  <h3>自動停止</h3>
+  <div class="group">
+    <label class="opt">沒人唱就暫停 <input type="checkbox" id="autostop" role="switch"></label>
+    <label class="opt">安靜幾秒後提醒 <input type="number" id="s_silence" min="3" max="60" step="1"></label>
+    <label class="opt">倒數幾秒後暫停 <input type="number" id="s_countdown" min="2" max="30" step="1"></label>
+    <label class="opt">暫停多久換下一首（秒） <input type="number" id="s_stop" min="10" max="600" step="5"></label>
+    <label class="opt">麥克風靈敏度
+      <select id="s_sens"><option value="low">低（吵雜）</option><option value="mid">中</option><option value="high">高（安靜）</option></select>
+    </label>
+  </div>
+  <div class="small muted" id="micdebug" style="margin:6px 4px 0"></div>
+
+  <h3>下載（目前的 Key）</h3>
+  <div class="group">
+    <a class="opt" id="download" download style="color:inherit;text-decoration:none">伴唱音檔（m4a）<span aria-hidden="true">⬇</span></a>
+    <button class="opt" id="dlvideo" style="border:0;background:none;width:100%;text-align:left;cursor:pointer">伴唱影片（MP4，含字幕）<span aria-hidden="true">⬇</span></button>
+  </div>
+
+  <div class="linkrow"><a class="btn" id="editlink" href="#">編輯歌詞</a><a class="btn" id="sheetlink" href="#">🎸 吉他譜</a></div>
   <div class="kbd">
     <b>Space</b> 播放/暫停　<b>←</b><b>→</b> 快轉 5 秒　<b>↑</b><b>↓</b> 升降 Key<br>
-    <b>[</b><b>]</b> 歌詞微調　<b>M</b> 導唱開關　<b>R</b> 羅馬拼音　<b>C</b> 和弦　<b>N</b> 下一首　<b>F</b> 全螢幕
+    <b>[</b><b>]</b> 字幕時間　<b>M</b> 導唱　<b>R</b> 拼音　<b>C</b> 和弦　<b>N</b> 切歌　<b>F</b> 全螢幕
   </div>
-  <div class="small muted" id="micdebug"></div>
-  <div class="row"><a class="btn ghost" id="editlink" href="#">編輯歌詞</a><a class="btn ghost" id="sheetlink" href="#">🎸 吉他譜</a><div class="spacer"></div><button class="btn" id="sclose">關閉</button></div>
 </div>
 
 <div class="overlay" id="startov">
@@ -101,7 +122,7 @@
     <div class="small muted" id="pausesub"></div>
     <div class="row" style="justify-content:center">
       <button class="btn primary start-btn" id="resume">▶ 繼續唱</button>
-      <button class="btn" id="pausenext">下一首</button>
+      <button class="btn" id="pausenext">切歌</button>
     </div>
   </div>
 </div>

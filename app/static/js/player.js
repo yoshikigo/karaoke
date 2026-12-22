@@ -57,8 +57,6 @@ async function boot() {
     view.idle("按「開始唱」");
     await engine.load(0);
     updateDownload();
-    $("download").classList.remove("hidden");
-    $("dlvideo").classList.remove("hidden");
     $("startbtn").disabled = false;
     $("startbtn").focus();
     autoAlign();
@@ -200,12 +198,11 @@ async function runAlign(opts = {}) {
     if (!opts.quiet) toast(`校正失敗：${e.message}`, { error: true });
   } finally {
     aligning = false;
-    btn.textContent = "🎯";
+    btn.textContent = "🎯 自動校正";
     st.textContent = "";
   }
 }
 $("offauto").addEventListener("click", () => runAlign());
-$("s_align").addEventListener("click", () => runAlign());
 
 // ---------------------------------------------------------------- 吉他和弦
 let chordDoc = null, chordLoading = false;
@@ -265,11 +262,12 @@ async function toggleAutostop(on) {
     prefs.autostop = false; savePrefs();
     hideWarn(); $("pauseov").classList.add("hidden");
   }
-  $("autostop").setAttribute("aria-pressed", String(autostop.enabled));
-  $("autostop").classList.toggle("primary", autostop.enabled);
+  $("autostop").checked = autostop.enabled;
+  $("micpill").setAttribute("aria-pressed", String(autostop.enabled));
   if (!autostop.enabled) setPill("off", autostop.status === "denied" ? "🎤 未授權，自動停止已關閉" : "🎤 自動停止：關");
 }
-$("autostop").addEventListener("click", () => toggleAutostop());
+$("autostop").addEventListener("change", () => toggleAutostop($("autostop").checked));
+$("micpill").addEventListener("click", () => toggleAutostop());
 
 function setPill(cls, text) { const p = $("micpill"); p.className = `pill ${cls}`; p.textContent = text; }
 
@@ -345,8 +343,18 @@ function applySettings() {
   savePrefs();
 }
 for (const id of ["s_silence", "s_countdown", "s_stop", "s_sens", "s_roman", "s_chords"]) $(id).addEventListener("change", applySettings);
-$("gear").addEventListener("click", () => { loadSettingsUI(); $("settings").classList.toggle("hidden"); });
-$("sclose").addEventListener("click", () => $("settings").classList.add("hidden"));
+function setSettings(open) {
+  if (open) loadSettingsUI();
+  $("settings").classList.toggle("hidden", !open);
+  $("gear").setAttribute("aria-expanded", String(open));
+  if (open) $("sclose").focus({ preventScroll: true }); else $("gear").focus({ preventScroll: true });
+}
+$("gear").addEventListener("click", () => setSettings($("settings").classList.contains("hidden")));
+$("sclose").addEventListener("click", () => setSettings(false));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("settings").classList.contains("hidden")) setSettings(false); });
+document.addEventListener("pointerdown", (e) => {
+  if (!$("settings").classList.contains("hidden") && !$("settings").contains(e.target) && !$("gear").contains(e.target)) setSettings(false);
+});
 
 // ---------------------------------------------------------------- keyboard
 document.addEventListener("keydown", (e) => {

@@ -3,66 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d0c14">
+<meta name="theme-color" content="#100e17">
 <title>卡拉 OK</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
-<header class="topbar">
-  <div class="brand"><span class="dot"></span>卡拉 OK</div>
-  <div class="spacer"></div>
-  <button class="btn" id="qbtn" aria-controls="drawer">點歌清單 <span class="qcount" id="qcount">0</span></button>
-</header>
+<body class="home">
 
-<main class="wrap">
-  <form class="addbar" id="addform">
-    <input class="input" id="url" type="url" inputmode="url" placeholder="貼上 YouTube 網址，例如 https://youtu.be/…" required>
-    <button class="btn primary" type="submit">加入</button>
-  </form>
-  <div class="small muted">影片會被下載、分離人聲與伴奏、找歌詞。第一次處理一首歌約需 1–3 分鐘，之後秒開。</div>
+<main class="wrap home-grid">
+  <section class="libcol" aria-labelledby="libtitle">
+    <h1 class="large-title" id="libtitle">歌庫</h1>
+    <form class="addbar" id="addform">
+      <input class="input" id="url" type="url" inputmode="url" placeholder="貼上 YouTube 網址" aria-label="YouTube 網址" required>
+      <button class="btn primary" type="submit">加入</button>
+    </form>
 
-  <section id="jobsec" class="hidden">
-    <h2>處理中</h2>
-    <div class="jobs" id="jobs"></div>
+    <section id="jobsec" class="hidden" aria-label="處理中">
+      <h2>處理中</h2>
+      <div class="jobs" id="jobs"></div>
+    </section>
+
+    <div class="libhead">
+      <h2 class="title-2" id="libcount">所有歌曲</h2>
+      <input class="input search" id="search" type="search" placeholder="搜尋歌名、歌手" aria-label="搜尋歌名、歌手">
+      <div class="seg" role="group" aria-label="排序" id="sort">
+        <button type="button" data-v="recent" aria-pressed="true">最近</button>
+        <button type="button" data-v="popular" aria-pressed="false">最常唱</button>
+        <button type="button" data-v="title" aria-pressed="false">歌名</button>
+      </div>
+    </div>
+    <div class="songs" id="lib"></div>
   </section>
 
-  <div class="row" style="margin-top:1rem">
-    <h2 style="margin:0">歌庫</h2>
-    <div class="spacer"></div>
-    <input class="input" id="search" type="search" placeholder="搜尋歌名、歌手" style="max-width:260px;min-height:2.4rem">
-    <select class="input" id="sort" style="width:auto;min-height:2.4rem">
-      <option value="recent">最近</option>
-      <option value="popular">最常唱</option>
-      <option value="title">歌名</option>
-    </select>
-  </div>
-  <div class="grid" id="lib" style="margin-top:.8rem"></div>
+  <section class="qcol" aria-labelledby="qtitle">
+    <h1 class="large-title" id="qtitle">已點</h1>
+    <div class="upnext hidden" id="upnext">
+      <div class="u"><div class="k">下一首</div><div class="t" id="upnextTitle"></div><div class="small muted" id="upnextSinger"></div></div>
+      <button class="btn primary" id="qstart">▶ 開始</button>
+    </div>
+    <ol class="queue" id="queue"></ol>
+    <div class="qfoot hidden" id="qfoot">
+      <button class="btn plain danger" id="qclear">清空已點</button>
+    </div>
+  </section>
 </main>
 
-<aside class="drawer" id="drawer" aria-label="點歌清單">
-  <header>
-    <strong>點歌清單</strong>
-    <div class="spacer"></div>
-    <button class="btn icon ghost" id="qclose" aria-label="關閉">✕</button>
-  </header>
-  <ol id="queue"></ol>
-  <footer>
-    <button class="btn ghost danger" id="qclear">清空</button>
-    <div class="spacer"></div>
-    <button class="btn primary" id="qstart">開始播放 ▶</button>
-  </footer>
-</aside>
+<nav class="tabbar" aria-label="分頁">
+  <button type="button" data-tab="library" aria-current="page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4.5A1.5 1.5 0 0 1 5.5 3h13A1.5 1.5 0 0 1 20 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19.5zm9.2 2.3a.8.8 0 0 0-1 .77v6.2a3 3 0 1 0 1.6 2.66V10.1l2.35.66a.8.8 0 0 0 1.02-.77V8.4a.8.8 0 0 0-.58-.77z"/></svg>
+    歌庫
+  </button>
+  <button type="button" data-tab="queue">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.5 2a4.5 4.5 0 0 1 3.2 7.68l-6.36 6.36a1.6 1.6 0 0 1-1.66.38l-1.7 1.7a1 1 0 0 1-.9.27l-1.62-.32-2.9 2.9a1 1 0 0 1-1.42-1.42l2.9-2.9-.32-1.62a1 1 0 0 1 .27-.9l1.7-1.7a1.6 1.6 0 0 1 .38-1.66l6.36-6.36A4.5 4.5 0 0 1 15.5 2z"/></svg>
+    已點
+    <span class="badge hidden" id="qbadge">0</span>
+  </button>
+</nav>
 
 <dialog id="singerDlg">
   <form method="dialog">
-    <div style="font-weight:700;margin-bottom:.6rem" id="singerTitle">點歌</div>
-    <label class="field">誰要唱？（可留空）
+    <div class="headline" style="margin-bottom:12px" id="singerTitle">點歌</div>
+    <label class="field">誰要唱？（可以不填）
       <input class="input" id="singer" maxlength="40" autocomplete="off">
     </label>
     <div class="row">
-      <button class="btn ghost" value="cancel">取消</button>
-      <button class="btn primary" value="ok">加入清單</button>
+      <button class="btn plain" value="cancel">取消</button>
+      <button class="btn primary" value="ok">加到已點</button>
     </div>
   </form>
 </dialog>

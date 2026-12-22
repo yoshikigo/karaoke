@@ -9,27 +9,30 @@
 </head>
 <body>
 <header class="topbar">
-  <a class="btn icon ghost" href="/" aria-label="回歌庫">←</a>
-  <div style="min-width:0">
-    <div class="brand" style="font-size:1rem" id="title">編輯歌詞</div>
-    <div class="small muted" id="meta"></div>
+  <a class="btn icon plain" href="/" aria-label="回歌庫">‹</a>
+  <div class="ttl">
+    <div class="t" id="title">編輯歌詞</div>
+    <div class="s" id="meta"></div>
   </div>
-  <div class="spacer"></div>
-  <a class="btn ghost" href="#" id="sheetlink">🎸 吉他譜</a>
-  <a class="btn" id="singlink" href="#">▶ 去唱</a>
-  <button class="btn primary" id="save" disabled>儲存</button>
+  <div class="actions" id="hdrActions">
+    <a class="btn overflow" href="#" id="sheetlink" data-label="吉他譜">🎸 吉他譜</a>
+    <a class="btn overflow" id="singlink" href="#" data-label="去唱">唱</a>
+    <button class="btn icon narrow-only" data-overflow="#hdrActions" aria-label="更多">⋯</button>
+    <button class="btn primary" id="save" disabled>儲存</button>
+  </div>
 </header>
 
 <main class="wrap">
   <div class="ed-head">
-    <div class="ed-tools">
-      <button class="btn" id="b_lrclib">從 LRCLIB 取得</button>
-      <button class="btn" id="b_import">匯入 LRC</button>
-      <a class="btn ghost" id="b_export" href="#" download>匯出 LRC</a>
-      <button class="btn" id="b_roman">重算羅馬拼音</button>
+    <div class="ed-tools" id="edTools">
+      <button class="btn overflow" id="b_lrclib">從 LRCLIB 取得</button>
+      <button class="btn overflow" id="b_import">匯入 LRC</button>
+      <a class="btn overflow" id="b_export" href="#" download>匯出 LRC</a>
+      <button class="btn overflow" id="b_roman">重算羅馬拼音</button>
+      <button class="btn icon narrow-only" data-overflow="#edTools" data-title="歌詞工具" aria-label="歌詞工具">⋯</button>
       <button class="btn primary" id="b_align" title="用分離出來的人聲自動對齊每一句、每個字的時間">🎯 自動校正</button>
-      <button class="btn" id="b_asr">重新語音辨識</button>
-      <button class="btn ghost" id="b_restore">還原上一版</button>
+      <button class="btn overflow" id="b_asr">重新語音辨識</button>
+      <button class="btn overflow" id="b_restore">還原上一版</button>
       <label class="btn ghost"><input type="checkbox" id="romanize"> 顯示羅馬拼音</label>
       <select class="btn ghost" id="lang" title="歌曲語言">
         <option value="zh">中文</option><option value="ja">日文</option><option value="ko">韓文</option>
@@ -83,6 +86,7 @@
   </form>
 </dialog>
 
+<script type="module" src="/js/menu.js"></script>
 <script type="module" src="/js/editor.js"></script>
 </body>
 </html>

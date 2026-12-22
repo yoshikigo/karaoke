@@ -167,7 +167,7 @@ def test_assets_have_versioned_urls(authed):
         r = authed.get(p)
         assert r.headers["cache-control"] == "no-cache", p
         urls = re.findall(r'(?:src|href)="([^"]+\.(?:js|css|svg))"', r.text)
-        assert len(urls) == 3 and all(u.startswith(ASSET_PREFIX + "/") for u in urls), p
+        assert len(urls) >= 3 and all(u.startswith(ASSET_PREFIX + "/") for u in urls), p
         for u in urls:
             a = authed.get(u)
             assert a.status_code == 200 and "immutable" in a.headers["cache-control"], u

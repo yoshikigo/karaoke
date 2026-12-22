@@ -26,7 +26,8 @@ const name = (c) => chordName(c, shapeShift(), opts());
 // ---------------------------------------------------------------- load
 async function load() {
   song = await api(`/api/songs/${vid}`);
-  $("title").textContent = `🎸 ${song.title || vid}`;
+  $("title").textContent = song.title || vid;
+  document.title = `吉他譜 · ${song.title || vid}`;
   $("singlink").href = `/player?v=${vid}`;
   lyrics = await api(`/api/songs/${vid}/lyrics`).catch(() => null);
   let r = await api(`/api/songs/${vid}/chords`);

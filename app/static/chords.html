@@ -9,16 +9,18 @@
 </head>
 <body class="sheetpage">
 <header class="topbar">
-  <a class="btn icon ghost" href="/" aria-label="回歌庫">←</a>
-  <div style="min-width:0">
-    <div class="brand" style="font-size:1rem" id="title">吉他譜</div>
-    <div class="small muted" id="meta"></div>
+  <a class="btn icon plain" href="/" aria-label="回歌庫">‹</a>
+  <div class="ttl">
+    <div class="t" id="title">吉他譜</div>
+    <div class="s" id="meta"></div>
   </div>
-  <div class="spacer"></div>
-  <a class="btn" id="singlink" href="#">▶ 去唱</a>
-  <button class="btn" id="dltxt" title="下載純文字吉他譜（目前的 Key / Capo）">⬇ TXT</button>
-  <button class="btn" id="dlcho" title="下載 ChordPro 檔，可匯入 OnSong、SongbookPro 等 App">⬇ ChordPro</button>
-  <button class="btn" id="print" title="列印，或在列印視窗選「另存為 PDF」">🖨 列印 / PDF</button>
+  <div class="actions" id="hdrActions">
+    <button class="btn overflow" id="dltxt" data-label="下載 TXT" title="下載純文字吉他譜（目前的 Key / Capo）">⬇ TXT</button>
+    <button class="btn overflow" id="dlcho" data-label="下載 ChordPro" title="下載 ChordPro 檔，可匯入 OnSong、SongbookPro 等 App">⬇ ChordPro</button>
+    <button class="btn overflow" id="print" data-label="列印 / 存成 PDF" title="列印，或在列印視窗選「另存為 PDF」">列印</button>
+    <button class="btn icon narrow-only" data-overflow="#hdrActions" data-title="下載與列印" aria-label="下載與列印">⋯</button>
+    <a class="btn primary" id="singlink" href="#">唱</a>
+  </div>
 </header>
 
 <main class="wrap">
@@ -51,6 +53,7 @@
   <div class="sheet-body" id="sheet"></div>
   <p class="small muted sheet-note">和弦是從分離出來的伴奏自動辨識的，僅供參考；七和弦、轉位和弦常會辨識成簡單的三和弦。不對的地方可以用「✏️ 編輯和弦」修正。</p>
 </main>
+<script type="module" src="/js/menu.js"></script>
 <script type="module" src="/js/chords-page.js"></script>
 </body>
 </html>
