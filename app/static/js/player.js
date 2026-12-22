@@ -3,6 +3,8 @@ import { Engine } from "./audio-engine.js";
 import { LyricsView } from "./lyrics-view.js";
 import { AutoStop } from "./vad.js";
 import { chordName, useFlats, shiftKey } from "./chords.js";
+import { Sheet } from "./sheet.js";
+import { reducedMotion } from "./spring.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -343,17 +345,31 @@ function applySettings() {
   savePrefs();
 }
 for (const id of ["s_silence", "s_countdown", "s_stop", "s_sens", "s_roman", "s_chords"]) $(id).addEventListener("change", applySettings);
+const narrow = () => matchMedia("(max-width: 699px)").matches;
+let settingsOpen = false, leaveT = 0;
+const sheet = new Sheet($("settings"), { scrim: $("sscrim"), onClosed: () => { settingsOpen = false; $("gear").setAttribute("aria-expanded", "false"); } });
 function setSettings(open) {
+  if (open === settingsOpen) return;
+  settingsOpen = open;
+  const panel = $("settings");
   if (open) loadSettingsUI();
-  $("settings").classList.toggle("hidden", !open);
   $("gear").setAttribute("aria-expanded", String(open));
+  if (narrow()) {                        // a sheet you can drag down; it leaves the way it came
+    panel.classList.remove("pop", "leaving");
+    open ? sheet.open() : sheet.close();
+  } else {                               // a panel that grows out of the ⋯ button and shrinks back into it
+    clearTimeout(leaveT);
+    panel.style.transform = "";
+    if (open) { panel.classList.remove("hidden", "leaving"); panel.classList.add("pop"); }
+    else { panel.classList.add("leaving"); leaveT = setTimeout(() => panel.classList.add("hidden"), reducedMotion() ? 0 : 140); }
+  }
   if (open) $("sclose").focus({ preventScroll: true }); else $("gear").focus({ preventScroll: true });
 }
-$("gear").addEventListener("click", () => setSettings($("settings").classList.contains("hidden")));
+$("gear").addEventListener("click", () => setSettings(!settingsOpen));
 $("sclose").addEventListener("click", () => setSettings(false));
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("settings").classList.contains("hidden")) setSettings(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && settingsOpen) setSettings(false); });
 document.addEventListener("pointerdown", (e) => {
-  if (!$("settings").classList.contains("hidden") && !$("settings").contains(e.target) && !$("gear").contains(e.target)) setSettings(false);
+  if (settingsOpen && !narrow() && !$("settings").contains(e.target) && !$("gear").contains(e.target)) setSettings(false);
 });
 
 // ---------------------------------------------------------------- keyboard

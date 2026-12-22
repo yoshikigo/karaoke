@@ -1,15 +1,19 @@
 // Pull-down menu: a popover next to its button on wide layouts, an action sheet from the bottom on narrow ones.
 // items: [{ label, onClick?, href?, download?, destructive?, disabled? } | "-"]
+import { Sheet } from "./sheet.js";
+import { reducedMotion } from "./spring.js";
 
 let open = null;
 
 function close() {
   if (!open) return;
-  const { box, button } = open;
+  const { box, button, sheet } = open;
   open = null;
-  box.remove();
   button.setAttribute("aria-expanded", "false");
   button.focus({ preventScroll: true });
+  if (sheet) { sheet.close(); return; }              // slides back down the way it came
+  box.classList.add("leaving");                     // shrinks back into its button
+  setTimeout(() => box.remove(), reducedMotion() ? 0 : 140);
 }
 
 export function openMenu(button, items, { title } = {}) {
@@ -38,22 +42,35 @@ export function openMenu(button, items, { title } = {}) {
     list.append(a);
   }
   box.append(list);
+  let sheet = null;
   if (narrow) {
     const cancel = document.createElement("button");
     cancel.type = "button"; cancel.className = "menu-cancel"; cancel.textContent = "取消";
     cancel.addEventListener("click", close);
-    box.append(cancel);
-    box.addEventListener("click", (e) => { if (e.target === box) close(); });
-  }
-  document.body.append(box);
-  if (!narrow) {
+    const panel = document.createElement("div");
+    panel.className = "menu-panel";
+    panel.append(list, cancel);
+    const scrim = document.createElement("div");
+    scrim.className = "scrim";
+    box.replaceChildren(scrim, panel);
+    document.body.append(box);
+    sheet = new Sheet(panel, { scrim, dragFrom: () => true, onClosed: () => {
+      box.remove();
+      if (open && open.sheet === sheet) { open.button.setAttribute("aria-expanded", "false"); open = null; }   // flicked away
+    } });
+    sheet.open();
+  } else {
+    document.body.append(box);
     const r = button.getBoundingClientRect(), w = list.offsetWidth, h = list.offsetHeight;
     const left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w));
-    const top = r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - h - 6) : r.bottom + 6;
-    Object.assign(list.style, { left: `${left}px`, top: `${top}px` });
+    const above = r.bottom + 6 + h > innerHeight - 8;
+    const top = above ? Math.max(8, r.top - h - 6) : r.bottom + 6;
+    // grow out of the button that opened it
+    const ox = Math.max(0, Math.min(w, r.left + r.width / 2 - left));
+    Object.assign(list.style, { left: `${left}px`, top: `${top}px`, transformOrigin: `${ox}px ${above ? "100%" : "0"}` });
   }
   button.setAttribute("aria-expanded", "true");
-  open = { box, button };
+  open = { box, button, sheet };
   const first = list.querySelector(".menu-item:not([aria-disabled])");
   first && first.focus({ preventScroll: true });
 }
@@ -68,7 +85,7 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "Tab") close();
 });
 document.addEventListener("pointerdown", (e) => {
-  if (open && !open.box.contains(e.target) && !open.button.contains(e.target)) close();
+  if (open && !open.sheet && !open.box.contains(e.target) && !open.button.contains(e.target)) close();
 }, true);
 addEventListener("resize", close);
 

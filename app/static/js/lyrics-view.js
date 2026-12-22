@@ -129,6 +129,10 @@ export class LyricsView {
       if (main) {
         const { node, spans, chordSpans } = this._lineNode(main);
         this.curEl.replaceChildren(node);
+        if (this._lastMain && this._lastMain !== main && this._lastMain.end <= main.start + 0.5) {
+          this.curEl.classList.remove("rise"); void this.curEl.offsetWidth; this.curEl.classList.add("rise");
+        }
+        this._lastMain = main;
         this.curWords = main === cur ? spans : [];
         this.curChords = chordSpans;
       } else {

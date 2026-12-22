@@ -1,5 +1,6 @@
 import { api, toast, el, fmtTime, downloadVideo, LANG_NAMES } from "./api.js";
 import { openMenu } from "./menu.js";
+import { spring, project, rubberband, Velocity } from "./spring.js";
 
 const $ = (id) => document.getElementById(id);
 const STAGE = { queued: "排隊中", downloading: "下載中", separating: "分離人聲與伴奏", lyrics: "找歌詞",
@@ -15,6 +16,8 @@ let knownActive = new Set();
 // ---------------------------------------------------------------- tabs (narrow layouts)
 function showTab(tab) {
   document.body.classList.toggle("tab-queue", tab === "queue");
+  const view = document.querySelector(tab === "queue" ? ".qcol" : ".libcol");
+  view.classList.remove("enter"); void view.offsetWidth; view.classList.add("enter");
   for (const b of document.querySelectorAll(".tabbar [data-tab]")) {
     if (b.dataset.tab === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   }
@@ -115,7 +118,8 @@ function row(s) {
     "-",
     { label: "刪除歌曲…", destructive: true, onClick: () => del(s) },
   ], { title: s.title || s.video_id }));
-  return el("article", { class: "song", id: `song-${s.video_id}` },
+  const art = el("article", { class: "song", id: `song-${s.video_id}` },
+    el("button", { class: "swipe-act", tabindex: -1, "aria-hidden": "true", text: "點歌", onclick: () => { closeSwipe(); askSinger(s); } }),
     el("a", { class: "thumb", href, tabindex: -1, "aria-hidden": "true", style: { backgroundImage: `url(/api/songs/${s.video_id}/thumb.jpg)` } },
       s.duration ? el("span", { class: "dur", text: fmtTime(s.duration) }) : null),
     el("div", { class: "info" },
@@ -125,6 +129,63 @@ function row(s) {
       el("a", { class: "btn primary", href, "aria-label": `唱「${s.title || s.video_id}」`, text: "唱" }),
       el("button", { class: "btn wide-only", text: "點歌", onclick: () => askSinger(s) }),
       more));
+  for (const a of art.querySelectorAll("a")) a.draggable = false;     // a native link drag would cancel the swipe
+  art.addEventListener("pointerdown", (e) => swipeRow(e, art, s));
+  return art;
+}
+
+// swipe a song to the left to queue it: partial swipe reveals 點歌, a full (or flicked) swipe does it
+const ACT_W = 88;
+let openRow = null;
+function setX(art, x) {
+  art.style.setProperty("--sx", `${x}px`);
+  art._x = x;
+}
+function settle(art, to, velocity = 0, done) {
+  art._anim && art._anim.stop();
+  art._anim = spring({ from: art._x || 0, to, velocity, damping: Math.abs(velocity) > 400 ? 0.85 : 1, response: 0.3,
+    onUpdate: (v) => setX(art, v), onComplete: () => { art._anim = null; art.classList.toggle("swiped", to !== 0); done && done(); } });
+}
+function closeSwipe(except) { if (openRow && openRow !== except) { settle(openRow, 0); openRow = null; } }
+document.addEventListener("pointerdown", (e) => { if (openRow && !openRow.contains(e.target)) closeSwipe(); }, true);
+
+function swipeRow(e, art, s) {
+  if (e.button > 0 || matchMedia("(min-width: 700px)").matches || e.target.closest(".swipe-act")) return;
+  const x0 = e.clientX, y0 = e.clientY, base = art._anim ? art._anim.value : (art._x || 0), vel = new Velocity();
+  let mode = null;
+  const W = art.offsetWidth;
+  const move = (ev) => {
+    const dx = ev.clientX - x0, dy = ev.clientY - y0;
+    if (!mode) {
+      if (Math.hypot(dx, dy) < 10) return;                       // hysteresis before deciding
+      mode = Math.abs(dx) > Math.abs(dy) * 1.2 ? "x" : "scroll";
+      if (mode === "scroll") return cleanup();
+      closeSwipe(art);
+      art._anim && art._anim.stop(); art._anim = null;
+      art.setPointerCapture(ev.pointerId);
+    }
+    vel.add(ev.clientX, 0);
+    let x = base + dx;
+    if (x > 0) x = rubberband(x, W);
+    art.classList.toggle("armed", x < -W * 0.55);
+    setX(art, x);
+  };
+  const up = () => {
+    cleanup();
+    if (mode !== "x") return;
+    const v = vel.get().x, landing = art._x + project(v);
+    const swallow = (c) => { c.preventDefault(); c.stopPropagation(); };
+    art.addEventListener("click", swallow, { capture: true, once: true });
+    setTimeout(() => art.removeEventListener("click", swallow, { capture: true }), 0);
+    art.classList.remove("armed");
+    if (landing < -W * 0.55) {                                    // full swipe: queue it, then spring back home
+      settle(art, -W, v, () => { askSinger(s); settle(art, 0); });
+      openRow = null;
+    } else if (landing < -ACT_W / 2) { settle(art, -ACT_W, v); openRow = art; }
+    else { settle(art, 0, v); if (openRow === art) openRow = null; }
+  };
+  const cleanup = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+  addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
 }
 
 function highlight(vid) {
@@ -190,16 +251,84 @@ async function loadQueue() {
     ol.replaceChildren(el("li", { class: "nothing" }, "還沒有人點歌。在歌曲的 ⋯ 選「加到已點」，唱完會自動接下一首。"));
     return;
   }
-  ol.replaceChildren(...items.map((it, i) => el("li", {},
-    el("span", { class: "n", text: String(i + 1) }),
-    el("div", { class: "t", text: it.title || it.video_id }),
-    el("div", { class: "ops" },
-      el("button", { class: "btn icon plain", "aria-label": "往前移", text: "↑", disabled: i === 0, onclick: () => move(it.pos, "up") }),
-      el("button", { class: "btn icon plain", "aria-label": "往後移", text: "↓", disabled: i === items.length - 1, onclick: () => move(it.pos, "down") }),
-      el("button", { class: "btn icon plain", "aria-label": `移除「${it.title || it.video_id}」`, text: "✕", onclick: () => removeQ(it.pos) })),
-    el("div", { class: "s", text: it.singer ? `🎤 ${it.singer}` : "" }))));
+  ol.replaceChildren(...items.map((it, i) => {
+    const grip = el("button", { class: "btn icon plain grip", "aria-label": `調整「${it.title || it.video_id}」的順序：拖曳，或用上下鍵`,
+      title: "拖曳調整順序（也可以用 ↑ ↓ 鍵）", text: "≡" });
+    const li = el("li", { "data-pos": it.pos },
+      el("span", { class: "n", text: String(i + 1) }),
+      el("div", { class: "t", text: it.title || it.video_id }),
+      el("div", { class: "ops" },
+        el("button", { class: "btn icon plain", "aria-label": `移除「${it.title || it.video_id}」`, text: "✕", onclick: () => removeQ(it.pos) }),
+        grip),
+      el("div", { class: "s", text: it.singer ? `🎤 ${it.singer}` : "" }));
+    grip.addEventListener("pointerdown", (e) => dragQueue(e, li));
+    grip.addEventListener("keydown", async (e) => {
+      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+      e.preventDefault();
+      await move(it.pos, e.key === "ArrowUp" ? "up" : "down");
+      const rows = [...$("queue").children], j = Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowUp" ? -1 : 1)));
+      rows[j]?.querySelector(".grip")?.focus();
+    });
+    return li;
+  }));
 }
-async function move(pos, direction) { await api("/api/queue/move", { method: "POST", body: { pos, direction } }); loadQueue(); }
+
+// drag to reorder: the row stays under the finger, neighbours spring out of the way, the drop springs home
+let queueBusy = false;
+function dragQueue(e, li) {
+  if (e.button > 0 || queueBusy) return;
+  e.preventDefault();
+  const ol = $("queue"), rows = [...ol.children], from = rows.indexOf(li);
+  const rects = rows.map((r) => r.getBoundingClientRect());
+  const startY = e.clientY, vel = new Velocity();
+  const offsets = rows.map(() => 0), anims = rows.map(() => null);
+  let to = from, dy = 0;
+  e.currentTarget.setPointerCapture(e.pointerId);
+  li.classList.add("lifted");                                   // instant feedback on press
+  const slide = (k, target) => {
+    if (offsets[k] === target && !anims[k]) return;
+    anims[k] && anims[k].stop();
+    const start = anims[k] ? anims[k].value : offsets[k];
+    offsets[k] = target;
+    anims[k] = spring({ from: start, to: target, response: 0.25, onUpdate: (v) => { rows[k].style.transform = `translate3d(0,${v}px,0)`; },
+      onComplete: () => { anims[k] = null; } });
+  };
+  const move = (ev) => {
+    vel.add(0, ev.clientY);
+    const top = rects[0].top - rects[from].top, bottom = rects[rects.length - 1].top - rects[from].top;
+    let d = ev.clientY - startY;
+    if (d < top) d = top - rubberband(top - d, 120); else if (d > bottom) d = bottom + rubberband(d - bottom, 120);
+    dy = d;
+    li.style.transform = `translate3d(0,${dy}px,0) scale(1.02)`;
+    const mid = rects[from].top + rects[from].height / 2 + dy;
+    to = Math.max(0, Math.min(rows.length - 1, rects.findLastIndex((r) => mid > r.top) ));
+    const h = rects[from].height + (rects[1] ? rects[1].top - rects[0].bottom : 0);
+    rows.forEach((r, k) => { if (k !== from) slide(k, k > from && k <= to ? -h : k < from && k >= to ? h : 0); });
+  };
+  const up = async () => {
+    removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+    const target = rects[to].top - rects[from].top;
+    li.classList.remove("lifted");
+    await new Promise((res) => spring({ from: dy, to: target, velocity: vel.get().y, response: 0.28,
+      onUpdate: (v) => { li.style.transform = `translate3d(0,${v}px,0)`; }, onComplete: res }));
+    if (to !== from) {
+      queueBusy = true;
+      try {
+        let list = await api("/api/queue");
+        for (let k = 0; k < Math.abs(to - from); k++) {
+          const idx = from + (to < from ? -k : k);              // payloads swap, so the song walks through the slots
+          list = await api("/api/queue/move", { method: "POST", body: { pos: list[idx].pos, direction: to < from ? "up" : "down" } });
+        }
+      }
+      catch (err) { toast(err.message, { error: true }); }
+      finally { queueBusy = false; }
+    }
+    anims.forEach((a) => a && a.stop());
+    await loadQueue();
+  };
+  addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+}
+async function move(pos, direction) { await api("/api/queue/move", { method: "POST", body: { pos, direction } }); await loadQueue(); }
 async function removeQ(pos) { await api(`/api/queue/${pos}`, { method: "DELETE" }); loadQueue(); }
 $("qclear").addEventListener("click", async () => {
   if (!confirm("清空已點的歌？")) return;

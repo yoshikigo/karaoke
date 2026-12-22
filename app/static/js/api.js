@@ -32,8 +32,12 @@ export function toast(msg, { error = false, ms = 3500 } = {}) {
   t.className = "t" + (error ? " err" : "");
   t.textContent = msg;
   box.appendChild(t);
-  setTimeout(() => t.remove(), ms);
+  setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 220); }, ms);
 }
+
+// scroll edge: hairline under the nav bar only while content is actually underneath it
+const edge = () => document.documentElement.classList.toggle("scrolled", scrollY > 2);
+addEventListener("scroll", edge, { passive: true }); edge();
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
